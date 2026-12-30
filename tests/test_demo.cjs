@@ -97,6 +97,49 @@ async function run() {
       })
     }
     const click = (selector, context) => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()', context)
+    async function stamp(count, stage, verifyMotion = false) {
+      await click('#type')
+      await evaluate(`(() => {
+        const input = document.activeElement
+        input.value = '封套测试'
+        input.dispatchEvent(new Event('input', {bubbles:true}))
+      })()`)
+      await click('#done')
+      if (verifyMotion) {
+        const positions = `(() => {
+          const foil = document.querySelector('#frame .filmFront')
+          if (!foil || +getComputedStyle(foil).opacity < .99) return null
+          const card = document.querySelector('#folio').getBoundingClientRect()
+          return {top:card.top, bottom:card.bottom, mouth:foil.getBoundingClientRect().top}
+        })()`
+        const start = await until(() => evaluate(positions), 'open sleeve')
+        assert.ok(start.bottom < start.mouth + 6, 'Card starts above the sleeve')
+        const middle = await until(async () => {
+          const point = await evaluate(positions)
+          if (point && point.top > start.top + 50) return point
+        }, 'downward movement')
+        assert.ok(Math.abs(start.mouth - middle.mouth) < 1, 'Sleeve stays in place')
+      }
+      await until(() => evaluate("document.body.dataset.stage === '" + stage + "' && !busy"), stage)
+      const layout = await evaluate(`(() => {
+        const slot = document.querySelector('#slot')
+        const rect = slot.getBoundingClientRect()
+        const buttons = [...document.querySelectorAll('#halls .hall')]
+        const skip = document.querySelector('#' + (stage === 'first' ? 'later' : 'skip'))
+        return {
+          shapes:buttons.map(b=>b.querySelector('use').getAttribute('href')),
+          visible:rect.top>=0 && rect.top<innerHeight*.15 && rect.right>innerWidth*.85 && rect.right<=innerWidth,
+          clear:buttons.every(b=>b.getBoundingClientRect().right<rect.left),
+          stamped:!!slot.querySelector('.inkPrint'),
+          text:skip.textContent,
+          button:parseFloat(getComputedStyle(skip).borderRadius)>0
+        }
+      })()`)
+      assert.deepEqual(layout, {
+        shapes:Array.from({length:count},(_,i)=>'#building-'+i),
+        visible:true, clear:true, stamped:true, text:'暂不入藏', button:true
+      })
+    }
     for (const [width, height] of [[390, 844], [1280, 800]]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
       await checkTabs('write')
@@ -107,6 +150,10 @@ async function run() {
       await click('#type')
       await until(() => evaluate("document.activeElement.matches('.words')"), 'record input focus')
       await checkTabs('write')
+      if (width === 390) {
+        await stamp(0, 'first', true)
+        await click('#later')
+      }
       await click('[data-target=manage]')
       await checkTabs('manage')
       let park = await until(() => frame('manage'), 'campus frame')
@@ -137,6 +184,10 @@ async function run() {
         assert.deepEqual(plots, [0, 1, 2, 3].map(i => ['#building-' + i, i >= count, i === count]))
       }
       await checkPlots(0)
+      assert.ok(await evaluate(`[...document.querySelectorAll('linearGradient[id$="-glazing"] stop, linearGradient[id$="-pane"] stop, linearGradient[id$="-slot"] stop')].every(stop => {
+        const color = stop.getAttribute('stop-color')
+        return color.slice(1,3)===color.slice(3,5) && color.slice(3,5)===color.slice(5,7)
+      })`, park))
       await click('.plot:nth-child(2)', park)
       await checkPlots(0)
       for (let i = 0; i < 4; i++) {
@@ -159,6 +210,15 @@ async function run() {
           }, 'campus reload')
           await until(() => evaluate("document.querySelectorAll('.empty').length === 3", park), 'saved first hall')
           await checkPlots(1)
+        }
+        if (width === 390 && i < 3) {
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+          await click('[data-target=write]')
+          await stamp(i+1, 'first')
+          await click('#later')
+          await click('[data-target=manage]')
+          await checkTabs('manage')
+          await send('Emulation.setEmulatedMedia', { features: [] })
         }
       }
       await delay(320)
@@ -195,6 +255,22 @@ async function run() {
       await click('[data-target=manage]')
       await checkTabs('manage')
       await click('[data-target=write]')
+      await checkTabs('write')
+      await stamp(4, width === 390 ? 'first' : 'archive')
+      await click('#halls [data-hall="3"]')
+      await until(() => evaluate("document.body.dataset.stage === 'archive' && document.querySelector('#case').dataset.hall === '3'"), 'fourth hall')
+      await click('#case .album')
+      await until(() => evaluate("!busy && current.hall === null && items.some(item => item.id === current.id && item.hall === 3 && item.book === 5)"), 'filing in fourth hall')
+      await checkTabs('write')
+      if (width === 390) {
+        await stamp(4, 'first')
+        await click('#firstSpine .album')
+        await evaluate("document.querySelector('#bookName').value = '测试册';document.querySelector('#bookName').dispatchEvent(new Event('input'))")
+        await click('#createSubmit')
+        await checkTabs('write')
+      }
+      await stamp(4, 'archive')
+      await click('#skip')
       await checkTabs('write')
       console.log('PASS', width, height)
     }
