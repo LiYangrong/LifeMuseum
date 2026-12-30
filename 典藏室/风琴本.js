@@ -84,7 +84,10 @@ $('multi').onclick=()=>{
 $('send').onclick=async()=>{
   if(!chosen.size&&sentToExhibition&&!sending){
     if(parent!==window)parent.postMessage({roomExit:'show'},'*');
-    else location.href='LifeMuseum-Demo.html#28';
+    else{
+      const pick=new URLSearchParams(location.hash.slice(1)).get('pick')??'free';
+      location.href='展览动线/折面-手机.html#pick='+encodeURIComponent(pick);
+    }
     return;
   }
   if(sending||!chosen.size)return;

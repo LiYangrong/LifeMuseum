@@ -212,6 +212,22 @@ async function run() {
         ['0'+(index+1)+name+'·典藏室',count,17-count,count,true])
       return room
     }
+    async function foldFrame() {
+      await checkTabs('show')
+      return until(async()=>{
+        const ctx=await frame('wing')
+        if(ctx && await evaluate("document.querySelector('#view')?.width>300 && document.querySelector('#toggle canvas') && cards.size>=12",ctx))return ctx
+      },'fold gallery')
+    }
+    async function sendFirstFold(room) {
+      await click('.pickCard',room)
+      await click('#send',room)
+      await until(()=>evaluate("sentToExhibition && !sending && document.querySelector('#send').textContent==='前往布展'",room),'send to exhibition')
+      await click('#send',room)
+      const gallery=await foldFrame()
+      await until(()=>evaluate("picker.open && choice?.startsWith('sent-')",gallery),'sent card preselected')
+      return gallery
+    }
     async function backToPark(room) {
       await click('#toPark',room)
       await checkTabs('manage')
@@ -328,7 +344,7 @@ async function run() {
       }
       await click('.entrance',park)
       await backToPark(await checkRoom(0,0))
-      // The blob exhibition can run in a separate renderer. Check its ready message.
+      // Keep the previous exhibition accessible from the Fold entrance.
       await evaluate(`window.exhibitReady = false;
         window.onmessage = event => {
           if (event.source === document.querySelector('#wing').contentWindow && event.data?.hasTabs) {
@@ -337,7 +353,11 @@ async function run() {
         }`)
       await click('[data-target=show]')
       await checkTabs('show')
-      await until(() => evaluate('window.exhibitReady'), 'exhibition')
+      const entrance=await foldFrame()
+      assert.ok(await evaluate("intro && !document.querySelector('#enter').hidden && slots.length===20",entrance))
+      await evaluate('window.exhibitReady=false')
+      await tap('#classic',entrance)
+      await until(() => evaluate("window.exhibitReady && document.querySelector('#wing').src.startsWith('blob:')"), 'original exhibition')
       const gap = await evaluate("document.querySelector('#tabs').getBoundingClientRect().top - document.querySelector('#wing').getBoundingClientRect().bottom")
       assert.ok(Math.abs(gap) < 1, 'Navigation gap: ' + gap)
       await checkTabs('show')
@@ -408,6 +428,43 @@ async function run() {
       await click('#return',fourth)
       await until(()=>evaluate("!document.querySelector('#album').open",fourth),'close accordion')
       await backToPark(fourth)
+      await click('[data-target=show]')
+      const fold=await foldFrame()
+      await tap('#enter',fold)
+      await until(()=>evaluate("!intro && !moving && !document.querySelector('#plate').hidden",fold),'enter gallery')
+      await tap('#next',fold)
+      await until(()=>evaluate("!moving && current===1",fold),'next display')
+      await tap('#toggle',fold)
+      assert.equal(await evaluate("document.querySelectorAll('#dots .pin').length",fold),20)
+      await click('#dots .pin:nth-child(8)',fold)
+      await click('#jump',fold)
+      assert.ok(await evaluate("current===7 && !opened && !placed(slots[7])",fold))
+      await tap('#view',fold)
+      await until(()=>evaluate("picker.open && editing.id===7",fold),'choose artwork')
+      await tap('#archive',fold)
+      await checkTabs('manage')
+      await click('.plot:nth-child(4)',park)
+      const fromExhibit=await checkRoom(3,1)
+      await click('.slot.book',fromExhibit)
+      await until(()=>evaluate("album.open && !busy",fromExhibit),'choose a fold')
+      const placement=await sendFirstFold(fromExhibit)
+      assert.deepEqual(await evaluate(`[editing.id,current,cards.get(choice).title,JSON.parse(localStorage.getItem(cardPrefix+choice)).text]`,placement),
+        [7,7,'封套测试','封套测试\n反面编辑'])
+      await click('#place',placement)
+      await click('#plate',placement)
+      await click('#fullTitle',placement)
+      await evaluate("document.querySelector('#titleInput').value='展品'+innerWidth",placement)
+      await click('#editorActions .primary',placement)
+      await click('[data-target=write]')
+      await click('[data-target=show]')
+      const revisit=await foldFrame()
+      assert.equal(await evaluate("titleOf(placed(slots[7]))",revisit),'展品'+width)
+      await click('#toggle',revisit)
+      await click('#dots .pin:nth-child(8)',revisit)
+      await click('#jump',revisit)
+      await click('#plate',revisit)
+      await click('#takeDown',revisit)
+      assert.ok(await evaluate("!placed(slots[7]) && !rename.open",revisit))
       await click('[data-target=write]')
       {
         await stamp(4, 'first')
@@ -442,9 +499,10 @@ async function run() {
       const saved=await checkRoom(0,1)
       await click('.slot.book',saved)
       await until(()=>evaluate("document.querySelector('#album').open && !busy && cards[0]?.title==='封套测试'",saved),'saved card after reload')
-      await click('#return',saved)
-      await until(()=>evaluate("!document.querySelector('#album').open",saved),'return saved book')
-      await backToPark(saved)
+      const direct=await sendFirstFold(saved)
+      assert.ok(await evaluate("!placed(editing) && editing.id===order.find(id=>!placed(slots[id]))",direct))
+      await click('[data-target=manage]')
+      await checkTabs('manage')
       await tap('#demolish',park)
       await tap('.plot:first-child',park)
       assert.ok(await evaluate("document.querySelector('#removeHall').open && document.querySelector('#removeInfo').textContent.includes('1 张')",park))

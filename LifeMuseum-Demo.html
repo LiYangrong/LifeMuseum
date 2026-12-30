@@ -2931,6 +2931,7 @@ async function tuckSleeve(rect){
 const slot=$('slot'),wing=$('wing'),campus=$('manage'),identity=$('identity')
 const room=$('room')
 let roomIndex
+let pendingSlot=null
 let grab
 function enterRoom(index){
  if(busy||stage!=='manage'||!Number.isInteger(index)||!Campus.at(index))return
@@ -2944,7 +2945,8 @@ function enterRoom(index){
 function leaveRoom(target){
  room.src='about:blank'
  refreshJournal()
- visit(target)
+ if(target==='show')openFold(pendingSlot??'free')
+ else visit(target)
  if(target==='manage')campus.focus()
 }
 const markTarget=b=>{for(const n of $('case').querySelectorAll('.album'))n.classList.toggle('catching',b===n)}
@@ -2977,13 +2979,23 @@ function visit(name){
   wing.hidden=true
   wing.src='about:blank'
  }
- if(name==='show')openWing('28')
+ if(name==='show')openFold(pendingSlot)
  else page(name)
 }
 for(let n of $('tabs').children)n.onclick=()=>visit(n.dataset.target)
+function openFold(pick){
+ pendingSlot=null
+ page('show')
+ wing.title='折面 · 手动布展'
+ wing.classList.remove('full')
+ wing.hidden=false
+ wing.src='展览动线/折面-手机.html'+(pick==null?'':'#pick='+pick)
+ wing.focus()
+}
 function openWing(id){
  const exhibition=['24','28','29','31','32'].includes(id)
  if(exhibition)page('show')
+ wing.title=exhibition?'离家那天 · 展览':'Life Museum'
  wing.classList.toggle('full',!exhibition)
  wing.hidden=false;wing.src=portableExhibit+'#'+id;wing.focus()
 }
@@ -3004,6 +3016,16 @@ window.addEventListener('message',e=>{
   return
  }
  if(e.source!==wing.contentWindow || wing.hidden)return
+ if(stage==='show'&&e.data?.openClassic){
+  openWing('28')
+  return
+ }
+ if(stage==='show'&&Number.isInteger(e.data?.chooseForSlot)){
+  pendingSlot=e.data.chooseForSlot
+  visit('manage')
+  campus.focus()
+  return
+ }
  if(typeof e.data?.hasTabs==='boolean')wing.classList.toggle('full',!e.data.hasTabs)
  const route=e.data?.room
  if(['01','20','33'].includes(route)){
@@ -3012,6 +3034,7 @@ window.addEventListener('message',e=>{
  }
 })
 if(['24','28','29','31','32'].includes(location.hash.slice(1)))openWing(location.hash.slice(1))
+else if(location.hash==='#fold')openFold()
 else if(location.hash==='#20')visit('manage')
 })()
 const focusCard=$('focusCard'),focusPaper=$('focusPaper')

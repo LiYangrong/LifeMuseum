@@ -127,9 +127,11 @@ const collectionDB=(()=>{
       const batch='LifeMuseum:fold:card:sent-'+crypto.randomUUID()+'-';
       const written=[];
       try{
-        for(const {title,note,cover,date,sourceId} of cards){
+        for(const {title,note,cover,date,sourceId,record:entry} of cards){
           const record={title,note,date,sourceId,album:name,sentAt:Date.now()};
-          if(typeof cover==='number')Object.assign(record,{type:'archive',print:cover});
+          if(entry&&!entry.photos.length&&entry.print==null){
+            Object.assign(record,{type:'text',text:note||title});
+          }else if(typeof cover==='number')Object.assign(record,{type:'archive',print:cover});
           else Object.assign(record,{type:'photo',data:cover});
           const key=batch+written.length;
           localStorage.setItem(key,JSON.stringify(record));
