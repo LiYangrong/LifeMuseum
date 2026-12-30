@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="zh-Hans" data-boot="pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Archive 01 · 典藏室</title>
+<meta name="theme-color" content="#1a1210">
+<meta name="description" content="一面巨型书架，一本本档案册。抽出一册，展开成风琴本，把藏品送往展览。">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NiAzNSIgZmlsbD0iI2M5YTI2YiI+PHBhdGggZD0iTTAgMzMgMTIgMmg5TDkgMzN6bTE1IDBMMjcgMmg5TDI0IDMzem0xNSAwIDguOC0yMi44TDQ2IDMzeiIvPjwvc3ZnPg==">
+
+<style>
+:root{
+  --bg0:#160e0c;
+  --ink:#f2e8d8; --muted:#b6a38e; --dim:#7f6f5e;
+  --gold:#c9a26b; --gold2:#e6c99a; --line:#43301f;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --serif:Georgia,"Songti SC","STSong","Noto Serif CJK SC",serif;
+  --top:env(safe-area-inset-top,0px); --safe:env(safe-area-inset-bottom,0px);
+  --bar:clamp(60px,9svh,86px);
+  --cell-w:clamp(112px,17vw,176px);
+  --cell-h:clamp(150px,22vw,228px);
+  --gap:clamp(16px,2.4vw,26px);
+  --fold-w:clamp(236px,62vw,344px);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg0);color:var(--ink);font:1rem/1.5 var(--sans);overscroll-behavior:none}
+button,input,textarea{color:inherit;font:inherit}
+button{padding:0;border:none;cursor:pointer;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.42em;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:transform .2s var(--ease),background-color .2s,box-shadow .2s,opacity .2s}
+button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}
+.ico{width:1.28em;height:1.28em;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 顶部极简栏 ---------- */
+.bar{position:fixed;inset:0 0 auto 0;z-index:30;height:calc(var(--bar) + var(--top));padding:var(--top) clamp(18px,3.6vw,64px) 0;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(180deg,var(--bg0) 0%,var(--bg0) 68%,transparent 100%)}
+.brand{display:flex;align-items:center;gap:.5em;font:normal clamp(1.3rem,2vw,1.8rem)/1 var(--serif);letter-spacing:-.02em;white-space:nowrap}
+.brand .mark{width:1.15em;height:1.15em;color:var(--gold)}
+.brand small{font:400 .62em/1 var(--sans);color:var(--dim);letter-spacing:.22em;margin-left:.2em}
+.bar-right{display:flex;align-items:center;gap:clamp(10px,1.8vw,22px)}
+#countN{color:var(--muted);font-size:.9rem;white-space:nowrap}
+#countN b{color:var(--ink);font-weight:500}
+.organize{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:.92rem;white-space:nowrap}
+.switch{position:relative;width:44px;height:24px;border-radius:100px;background:#3a2c22;border:1px solid var(--line);transition:background .25s, border-color .25s}
+.switch:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .25s var(--ease), background .25s}
+body.organizing .switch{background:#4a3322;border-color:var(--gold)}
+body.organizing .switch:after{transform:translateX(20px);background:var(--gold2)}
+.bar .primary{background:var(--gold);color:#241712;min-height:38px;padding:0 18px;border-radius:40px;font-size:.92rem;gap:7px}
+.bar .primary:hover{background:var(--gold2)}
+
+/* ---------- 主视口 ---------- */
+.viewport{position:fixed;top:calc(var(--bar) + var(--top));left:0;right:0;bottom:0;overflow:hidden;touch-action:none;
+  background:
+    radial-gradient(120% 90% at 50% 38%, #2b1d15 0%, #1d120d 55%, #140b09 100%)}
+.shelf{position:absolute;top:0;left:0;will-change:transform;padding:var(--gap);
+  display:grid;grid-template-columns:repeat(8,var(--cell-w));grid-auto-rows:var(--cell-h);gap:var(--gap)}
+.shelf::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,.34) 0 1px,transparent 1px calc(var(--cell-h) + var(--gap)));
+  background-position:0 calc(var(--cell-h));opacity:.5}
+.slot{position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+
+/* 档案册（书脊朝外） */
+.book{position:relative;width:calc(var(--cell-w)*.56);height:calc(var(--cell-h)*.92);border-radius:7px 9px 9px 7px;
+  flex-direction:column;align-items:center;gap:0;color:var(--ink);box-shadow:0 14px 24px -12px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.06);
+  background:linear-gradient(90deg,var(--spine) 0%,var(--spine) 62%,var(--spineDark) 100%);transition:transform .22s var(--ease), box-shadow .22s var(--ease)}
+.book:hover{transform:translateY(-5px);box-shadow:0 22px 34px -16px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.08)}
+.book .cap{position:absolute;top:5%;left:0;right:0;height:2px;background:rgba(0,0,0,.28)}
+.book .cap.bot{top:auto;bottom:5%}
+.book .title{writing-mode:vertical-rl;font:500 clamp(1.02rem,1.5vw,1.3rem)/1.15 var(--serif);letter-spacing:.12em;max-height:70%;overflow:hidden;text-overflow:ellipsis}
+.book .sub{position:absolute;bottom:13%;writing-mode:vertical-rl;font:400 .58rem/1 var(--sans);letter-spacing:.2em;color:rgba(255,255,255,.5)}
+.book .count{position:absolute;top:6%;font:400 .6rem/1 var(--sans);color:rgba(255,255,255,.62);letter-spacing:.06em}
+.book .handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);opacity:0;transition:opacity .2s;color:var(--gold2);pointer-events:none}
+.book .handle .ico{width:22px;height:22px}
+body.organizing .book{cursor:grab}
+body.organizing .book .handle{opacity:1}
+body.organizing .book:hover{transform:translateY(-5px)}
+body.organizing .book{animation:shake 3.4s ease-in-out infinite}
+@keyframes shake{0%,88%,100%{transform:translateY(0) rotate(0)}90%{transform:translateY(-2px) rotate(-.6deg)}93%{transform:translateY(0) rotate(.6deg)}96%{transform:translateY(-1px) rotate(-.4deg)}}
+.book.placeholder{opacity:.25}
+.book.dragging{opacity:.3}
+
+/* 空槽位 */
+.empty{border:1.5px dashed var(--line);border-radius:10px;color:var(--dim);flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:rgba(255,255,255,.012);transition:border-color .2s, color .2s, background .2s}
+.empty:hover{border-color:var(--gold);color:var(--gold2);background:rgba(201,162,107,.05)}
+.empty .plus{font:300 2rem/1 var(--serif)}
+.empty span{font-size:.8rem;letter-spacing:.08em}
+body.organizing .empty{border-color:var(--gold);color:var(--gold);background:rgba(201,162,107,.07)}
+.empty.droptarget{background:rgba(201,162,107,.14);border-style:solid}
+
+/* 边缘渐隐 */
+.fade{position:absolute;pointer-events:none;z-index:5}
+.fade.t{top:0;left:0;right:0;height:56px;background:linear-gradient(180deg,rgba(22,14,12,.9),transparent)}
+.fade.b{bottom:0;left:0;right:0;height:72px;background:linear-gradient(0deg,rgba(22,14,12,.95),transparent)}
+.fade.l{left:0;top:0;bottom:0;width:44px;background:linear-gradient(90deg,rgba(22,14,12,.7),transparent)}
+.fade.r{right:0;top:0;bottom:0;width:44px;background:linear-gradient(-90deg,rgba(22,14,12,.7),transparent)}
+
+/* 小地图 */
+.minimap{position:absolute;right:18px;bottom:calc(18px + var(--safe));z-index:10;width:88px;border-radius:12px;overflow:hidden;
+  background:rgba(20,12,9,.72);border:1px solid var(--line);backdrop-filter:blur(6px);padding:7px;pointer-events:none}
+.minimap .grid{position:relative;width:100%;height:64px;overflow:hidden;border-radius:6px;background:rgba(255,255,255,.03)}
+.minimap .dot{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--gold)}
+.minimap .you{position:absolute;border:1px solid rgba(255,255,255,.55);border-radius:2px;background:rgba(255,255,255,.08)}
+
+/* 回到最近整理 */
+.backbtn{position:absolute;left:18px;bottom:calc(18px + var(--safe));z-index:10;display:inline-flex;align-items:center;gap:8px;
+  min-height:42px;padding:0 18px;border-radius:40px;background:rgba(26,16,12,.82);border:1px solid var(--line);color:var(--muted);
+  font-size:.88rem;backdrop-filter:blur(6px)}
+.backbtn:hover{color:var(--gold2);border-color:var(--gold)}
+.backbtn .ico{width:18px;height:18px}
+
+/* 拖拽幽灵（档案册） */
+.ghost{position:fixed;z-index:60;pointer-events:none;width:calc(var(--cell-w)*.56);height:calc(var(--cell-h)*.92);
+  border-radius:7px 9px 9px 7px;transform:translate(-50%,-55%) rotate(2deg);opacity:.92;filter:drop-shadow(0 18px 22px rgba(0,0,0,.5))}
+
+/* ---------- 档案册展开层 ---------- */
+.bookview{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center}
+.bv-scrim{position:absolute;inset:0;background:rgba(10,6,5,.72);backdrop-filter:blur(7px)}
+.bv-panel{position:relative;z-index:2;width:min(1080px,calc(100vw - 32px));height:min(86svh,700px);
+  display:flex;flex-direction:column;background:linear-gradient(180deg,#241711 0%,#1c110c 100%);border:1px solid var(--line);
+  border-radius:20px;overflow:hidden;box-shadow:0 40px 90px -30px rgba(0,0,0,.9);transform-origin:50% 50%}
+.bv-panel.open{animation:bvIn .5s var(--ease)}
+@keyframes bvIn{from{opacity:0;transform:scale(.55) translateY(4%)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+.bv-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 22px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.bv-title{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bv-title h2{font:500 clamp(1.25rem,2.4vw,1.7rem)/1.15 var(--serif);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-title .meta{font-size:.8rem;color:var(--muted);letter-spacing:.06em}
+.bv-title .meta b{color:var(--gold2);font-weight:500}
+.bv-actions{display:flex;align-items:center;gap:10px;flex:none}
+.bv-actions button{min-height:40px;padding:0 18px;border-radius:40px;font-size:.9rem;border:1px solid var(--line);color:var(--ink)}
+.bv-actions .send{background:var(--gold);color:#241712;border-color:transparent;gap:7px}
+.bv-actions .send:hover{background:var(--gold2)}
+.bv-actions .close{color:var(--muted)}
+.bv-actions .close:hover{color:var(--ink);border-color:var(--gold)}
+
+.accordion{position:relative;flex:1;min-height:0;overflow:hidden}
+.folds{position:absolute;top:0;left:0;height:100%;display:flex;align-items:stretch;gap:var(--gap);padding:24px var(--gap);
+  width:max-content;will-change:transform;touch-action:none}
+.folds.anim{transition:transform .52s var(--ease)}
+.folds.reordering{cursor:grabbing}
+
+.fold{flex:none;width:var(--fold-w);position:relative;border-radius:14px;overflow:hidden;
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.7)}
+.fold.cover{background:var(--spine);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;padding:28px 26px}
+.fold.cover .emblem{font-size:2.6rem;color:var(--gold2);opacity:.9}
+.fold.cover .cov-title{font:500 1.9rem/1.15 var(--serif);letter-spacing:.02em}
+.fold.cover .cov-sub{font-size:.78rem;letter-spacing:.28em;color:rgba(255,255,255,.55)}
+.fold.cover .cov-count{font-size:.85rem;color:rgba(255,255,255,.7)}
+.fold.card{width:min(360px,84vw);background:var(--sheet,#f4ecdd);color:#2b211a}
+.fold.card .art{height:56%;position:relative;overflow:hidden}
+.fold.card .art svg{position:absolute;inset:0;width:100%;height:100%}
+.fold.card .meta{padding:16px 20px 18px;display:flex;flex-direction:column;gap:6px}
+.fold.card .meta h3{font:500 1.16rem/1.3 var(--serif);color:#2b211a}
+.fold.card .meta p{font-size:.82rem;color:#7d6c58;letter-spacing:.05em}
+.fold .crease{position:absolute;top:0;bottom:0;width:16px;pointer-events:none;opacity:.5}
+.fold:first-child .crease{display:none}
+.fold .crease.l{left:0;background:linear-gradient(90deg,rgba(0,0,0,.22),transparent)}
+.fold.picked{z-index:5;box-shadow:0 34px 70px -22px rgba(0,0,0,.85);transform:translateY(-10px) rotate(-.5deg)}
+.fold.longpress{cursor:grab}
+
+.bv-nav{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 20px 16px;border-top:1px solid rgba(255,255,255,.06)}
+.bv-nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);color:var(--muted)}
+.bv-nav button:hover{color:var(--gold2);border-color:var(--gold)}
+.bv-nav button:disabled{opacity:.3;cursor:default}
+.dots{display:flex;align-items:center;gap:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--dim);transition:background .2s, transform .2s, width .2s}
+.dots i.on{width:16px;border-radius:100px;background:var(--gold)}
+.hint{font-size:.78rem;color:var(--dim);letter-spacing:.05em}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(30px + var(--safe));z-index:80;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  padding:12px 24px;border-radius:100px;background:var(--gold);color:#241712;font-size:.92rem;letter-spacing:.04em;
+  box-shadow:0 18px 40px -14px rgba(0,0,0,.6);transition:transform .35s var(--ease), opacity .35s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+@media (max-width:640px){
+  .bar .organize span{display:none}
+  .minimap{width:72px}
+}
+</style>
+</head>
+<body>
+<script type="application/json" id="seed-data">
+[
+  {"id":"b1","title":"暗房手记","subtitle":"DARKROOM NOTES","spine":"#6b3547","slot":3,"cards":[
+    {"t":"自拍 · 三号","y":"1994","m":"银盐相纸","c":"#7d4a5a","k":"rings"},
+    {"t":"未显影","y":"1996","m":"相纸","c":"#4a5d6b","k":"half"},
+    {"t":"窗台","y":"2001","m":"明胶银盐","c":"#6b6b4f","k":"grid"},
+    {"t":"停格","y":"1999","m":"银盐相纸","c":"#8c6f4f","k":"bars"},
+    {"t":"暗部","y":"2003","m":"相纸","c":"#4f5b63","k":"dots"},
+    {"t":"曝光","y":"2006","m":"明胶银盐","c":"#6a4a5d","k":"diag"}
+  ]},
+  {"id":"b2","title":"青白之间","subtitle":"CERAMICS","spine":"#3f4a5c","slot":7,"cards":[
+    {"t":"天青盏","y":"北宋","m":"瓷器","c":"#4a5d6b","k":"rings"},
+    {"t":"梅瓶","y":"元代","m":"青花","c":"#556b6a","k":"half"},
+    {"t":"冰裂纹","y":"南宋","m":"瓷","c":"#5d6b4a","k":"grid"},
+    {"t":"白描","y":"明代","m":"青花","c":"#7a5c47","k":"dots"},
+    {"t":"霁蓝","y":"清代","m":"瓷","c":"#3f4a5c","k":"blob"}
+  ]},
+  {"id":"b3","title":"纸上迁徙","subtitle":"PAPER MIGRATIONS","spine":"#5a6044","slot":16,"cards":[
+    {"t":"家书 · 一","y":"1948","m":"信笺","c":"#6b6b4f","k":"bars"},
+    {"t":"船票","y":"1951","m":"纸本","c":"#8c6f4f","k":"diag"},
+    {"t":"户籍迁移证","y":"1953","m":"印刷品","c":"#7a5c47","k":"grid"},
+    {"t":"汇款单","y":"1958","m":"票据","c":"#a06a3f","k":"dots"},
+    {"t":"航线图","y":"1962","m":"纸本","c":"#4a5d6b","k":"arc"},
+    {"t":"平安符","y":"1970","m":"纸本","c":"#7d4a5a","k":"rings"},
+    {"t":"一页日记","y":"1984","m":"手稿","c":"#556b6a","k":"half"}
+  ]},
+  {"id":"b4","title":"织补时间","subtitle":"MENDING TIME","spine":"#9a7b3f","slot":26,"cards":[
+    {"t":"蓝染手巾","y":"1960","m":"棉麻","c":"#4a5d6b","k":"grid"},
+    {"t":"补丁","y":"1972","m":"旧布","c":"#7a5c47","k":"bars"},
+    {"t":"织机声","y":"1968","m":"织物","c":"#6a4a5d","k":"dots"},
+    {"t":"绣片","y":"1975","m":"丝线","c":"#8c6f4f","k":"diag"},
+    {"t":"家织布","y":"1980","m":"棉","c":"#5d6b4a","k":"rings"}
+  ]},
+  {"id":"b5","title":"声音残片","subtitle":"SOUND FRAGMENTS","spine":"#8a4b3a","slot":39,"cards":[
+    {"t":"蝉鸣","y":"1992","m":"磁带","c":"#556b6a","k":"rings"},
+    {"t":"摇铃","y":"1987","m":"铜","c":"#a06a3f","k":"half"},
+    {"t":"收音机","y":"1990","m":"物件","c":"#6b6b4f","k":"grid"},
+    {"t":"心跳","y":"1998","m":"录音","c":"#7d4a5a","k":"dots"},
+    {"t":"老唱针","y":"1976","m":"金属","c":"#4f5b63","k":"bars"},
+    {"t":"空腔","y":"2004","m":"录音","c":"#5a6044","k":"blob"}
+  ]}
+]
+</script>
+
+<header class="bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 46 35" fill="currentColor" aria-hidden="true"><path d="M0 33 12 2h9L9 33zm15 0L27 2h9L24 33zm15 0 8.8-22.8L46 33z"/></svg>
+    <span>Archive 01 · 典藏室</span>
+  </div>
+  <div class="bar-right">
+    <span id="countN"><b>0</b> 册档案</span>
+    <button class="organize" id="organizeToggle" aria-pressed="false" aria-label="整理模式">
+      <span class="switch" aria-hidden="true"></span><span>整理</span>
+    </button>
+    <button class="primary" id="toExhibition">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg>前往展览
+    </button>
+  </div>
+</header>
+
+<main class="viewport" id="viewport">
+  <div class="shelf" id="shelf" aria-label="档案书架"></div>
+  <div class="fade t"></div><div class="fade b"></div><div class="fade l"></div><div class="fade r"></div>
+  <button class="backbtn" id="backBtn" hidden>
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M11 6l-6 6 6 6"/></svg>回到最近整理
+  </button>
+  <div class="minimap" id="minimap"><div class="grid" id="minimapGrid"></div></div>
+</main>
+
+<div class="bookview" id="bookView" hidden>
+  <div class="bv-scrim" data-action="close"></div>
+  <div class="bv-panel" id="bvPanel">
+    <header class="bv-bar">
+      <div class="bv-title">
+        <h2 id="bvTitle">—</h2>
+        <div class="meta" id="bvMeta">—</div>
+      </div>
+      <div class="bv-actions">
+        <button class="send" id="bvSend">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 8-16 8 2.5-8L4 4z"/></svg>送去展览
+        </button>
+        <button class="close" data-action="close">收起归架</button>
+      </div>
+    </header>
+    <div class="accordion"><div class="folds" id="folds"></div></div>
+    <footer class="bv-nav">
+      <button id="foldPrev" aria-label="上一折">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="dots" id="foldDots"></div>
+      <button id="foldNext" aria-label="下一折">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <span class="hint" id="foldHint">左右滑动 · 点击逐折 · 长按折页排序</span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+  const GRID = { cols: 8, rows: 10 };
+  const SLOTS = GRID.cols * GRID.rows;
+  const LONGPRESS = 560, DRAG_TH = 6;
+
+  // ---------- 取色 / 几何图形生成 ----------
+  const h2r = h => { h = h.replace('#',''); if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    return { r: parseInt(h.slice(0,2),16), g: parseInt(h.slice(2,4),16), b: parseInt(h.slice(4,6),16) }; };
+  const mix = (a, b, t) => ({ r: Math.round(a.r + (b.r - a.r) * t), g: Math.round(a.g + (b.g - a.g) * t), b: Math.round(a.b + (b.b - a.b) * t) });
+  const css = c => `rgb(${c.r},${c.g},${c.b})`;
+  const shade = (hex, t) => { const c = h2r(hex); const o = t > 0 ? { r: 248, g: 242, b: 232 } : { r: 22, g: 14, b: 11 };
+    return css(mix(c, o, Math.min(1, Math.abs(t)))); };
+
+  function artSVG(card, idx) {
+    const b = card.c, dk = shade(b, -.42), lt = shade(b, .5), paper = shade(b, .72), line = shade(b, -.1);
+    const open = '<svg viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">';
+    const s = idx % 5, body = (() => {
+      switch (card.k) {
+        case 'rings': {
+          const r1 = 40 + s * 6, r2 = 66 + s * 5;
+          return `<rect width="200" height="260" fill="${b}"/><g fill="none" stroke="${paper}" opacity=".9">` +
+            `<circle cx="100" cy="130" r="${r1}" stroke-width="1.3"/><circle cx="100" cy="130" r="${r2}" stroke-width=".8" opacity=".6"/>` +
+            `<circle cx="100" cy="130" r="${18 + s * 2}" fill="${lt}" stroke="none"/></g>`; }
+        case 'half':
+          return `<rect width="200" height="260" fill="${b}"/><circle cx="88" cy="120" r="58" fill="${lt}"/>` +
+            `<circle cx="120" cy="146" r="58" fill="${paper}" opacity=".82"/>`;
+        case 'grid': {
+          let g = `<rect width="200" height="260" fill="${b}"/><g fill="${paper}">`;
+          for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+            const o = .28 + ((i * 3 + j + s) % 6) * .12;
+            g += `<rect x="${38 + j * 44}" y="${46 + i * 48}" width="30" height="30" opacity="${o.toFixed(2)}"/>`; }
+          return g + '</g>'; }
+        case 'bars': {
+          const hs = [90, 150, 120, 176, 70, 130];
+          let g = `<rect width="200" height="260" fill="${b}"/><g>`;
+          hs.forEach((h, i) => g += `<rect x="${26 + i * 26}" y="${150 - h / 2}" width="15" height="${h}" fill="${i % 2 ? lt : paper}" opacity="${(0.55 + (i + s) % 3 * .18).toFixed(2)}"/>`);
+          return g + '</g>'; }
+        case 'diag': {
+          let g = `<rect width="200" height="260" fill="${b}"/><g stroke="${paper}" opacity=".5">`;
+          for (let i = -1; i < 6; i++) g += `<line x1="${i * 50 - 20}" y1="0" x2="${i * 50 + 80}" y2="260" stroke-width="${14 + (i % 2) * 8}"/>`;
+          return g + `</g><rect x="0" y="0" width="200" height="260" fill="none" stroke="${lt}" stroke-width="2" opacity=".4"/>`; }
+        case 'dots': {
+          let g = `<rect width="200" height="260" fill="${b}"/><g fill="${paper}">`;
+          for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) {
+            const r = 4 + ((i * 4 + j + s) % 5) * 1.8;
+            g += `<circle cx="${46 + j * 38}" cy="${50 + i * 44}" r="${r}" opacity="${(.35 + (i + j) % 3 * .2).toFixed(2)}"/>`; }
+          return g + '</g>'; }
+        case 'arc': {
+          return `<rect width="200" height="260" fill="${b}"/><g fill="none" stroke="${paper}" stroke-width="12">` +
+            `<path d="M38 196 A 72 72 0 0 1 162 196"/><path d="M60 176 A 52 52 0 0 0 140 176" stroke="${lt}" stroke-width="7"/></g>` +
+            `<circle cx="100" cy="150" r="10" fill="${paper}"/>`; }
+        case 'blob': default:
+          return `<rect width="200" height="260" fill="${b}"/><path d="M60 80 C 130 30, 170 90, 150 150 C 132 208, 70 210, 46 168 C 26 134, 40 104, 60 80 Z" fill="${lt}" opacity=".9"/>` +
+            `<path d="M92 120 C 126 98, 138 132, 122 156 C 108 178, 82 166, 88 144 C 92 130, 88 126, 92 120 Z" fill="${paper}" opacity=".85"/>`;
+      }
+    })();
+    return open + body + '</svg>';
+  }
+  const spineDark = hex => shade(hex, -.3);
+
+  // ---------- 状态 ----------
+  const state = {
+    books: JSON.parse(document.getElementById('seed-data').textContent),
+    viewport: { x: 0, y: 0 },
+    organizing: false,
+    openId: null,
+    lastFocus: null,
+  };
+
+  const $ = s => document.querySelector(s);
+  const els = {
+    viewport: $('#viewport'), shelf: $('#shelf'), countN: $('#countN'), organizeToggle: $('#organizeToggle'),
+    toExhibition: $('#toExhibition'), backBtn: $('#backBtn'), minimap: $('#minimap'), minimapGrid: $('#minimapGrid'),
+    bookView: $('#bookView'), bvPanel: $('#bvPanel'), bvTitle: $('#bvTitle'), bvMeta: $('#bvMeta'), bvSend: $('#bvSend'),
+    accordion: $('.accordion'), folds: $('#folds'), foldPrev: $('#foldPrev'), foldNext: $('#foldNext'), foldDots: $('#foldDots'), foldHint: $('#foldHint'),
+    toast: $('#toast'),
+  };
+
+  const bookById = id => state.books.find(b => b.id === id);
+
+  // ---------- 渲染书架 ----------
+  function renderShelf() {
+    const bySlot = new Map(state.books.map(b => [b.slot, b]));
+    let html = '';
+    for (let i = 0; i < SLOTS; i++) {
+      const b = bySlot.get(i);
+      html += b ? bookHTML(b) : `<button class="slot empty" data-slot="${i}" data-action="create" aria-label="新建档案册"><span class="plus">+</span><span>新建档案册</span></button>`;
+    }
+    els.shelf.innerHTML = html;
+    els.countN.innerHTML = `<b>${state.books.length}</b> 册档案`;
+    renderMinimap();
+    updateBackBtn();
+  }
+  function bookHTML(b) {
+    return `<button class="slot book" data-book="${b.id}" style="--spine:${b.spine};--spineDark:${spineDark(b.spine)}" aria-label="打开《${b.title}》">` +
+      `<span class="cap"></span><span class="cap bot"></span>` +
+      `<span class="count">${b.cards.length}</span>` +
+      `<span class="title">${b.title}</span><span class="sub">${b.subtitle}</span>` +
+      `<span class="handle"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M9 20h6M9 8h6M9 12h6M9 16h6"/></svg></span>` +
+      `</button>`;
+  }
+
+  // ---------- 视口平移 ----------
+  let bounds = { minX: 0, minY: 0 };
+  function computeBounds() {
+    const vr = els.viewport.getBoundingClientRect();
+    const sr = els.shelf.getBoundingClientRect();
+    bounds = {
+      minX: Math.min(0, vr.width - sr.width),
+      minY: Math.min(0, vr.height - sr.height),
+      cx: sr.width < vr.width ? (vr.width - sr.width) / 2 : 0,
+      cy: sr.height < vr.height ? (vr.height - sr.height) / 2 : 0,
+      vw: vr.width, vh: vr.height, sw: sr.width, sh: sr.height,
+    };
+  }
+  const clampOff = (x, y) => ({
+    x: bounds.sw <= bounds.vw ? bounds.cx : Math.min(0, Math.max(bounds.minX, x)),
+    y: bounds.sh <= bounds.vh ? bounds.cy : Math.min(0, Math.max(bounds.minY, y)),
+  });
+  function applyViewport(x, y) {
+    state.viewport = { x, y };
+    els.shelf.style.transform = `translate3d(${x}px,${y}px,0)`;
+    renderMinimap();
+  }
+  function snapViewport() {
+    const c = clampOff(state.viewport.x, state.viewport.y);
+    applyViewport(c.x, c.y);
+  }
+
+  function panTo(targetX, targetY, animate) {
+    const c = clampOff(targetX, targetY);
+    if (!animate) { applyViewport(c.x, c.y); return; }
+    const sx = state.viewport.x, sy = state.viewport.y;
+    const t0 = performance.now(), dur = 560;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      applyViewport(sx + (c.x - sx) * e, sy + (c.y - sy) * e);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function focusSlot(slot, animate) {
+    computeBounds();
+    const col = slot % GRID.cols, row = Math.floor(slot / GRID.cols);
+    const cw = bounds.sw / GRID.cols, ch = bounds.sh / GRID.rows;
+    const tx = bounds.vw / 2 - (col + .5) * cw;
+    const ty = bounds.vh / 2 - (row + .5) * ch;
+    panTo(tx, ty, animate);
+  }
+  function updateBackBtn() {
+    els.backBtn.hidden = state.lastFocus == null;
+  }
+  function backToRecent() {
+    if (state.lastFocus != null) focusSlot(state.lastFocus, true);
+    else focusSlot(0, true);
+  }
+
+  // ---------- 小地图 ----------
+  function renderMinimap() {
+    const g = els.minimapGrid;
+    if (!bounds.vw) computeBounds();
+    const sw = bounds.sw, sh = bounds.sh, mw = g.clientWidth, mh = g.clientHeight;
+    const sc = Math.min(mw / sw, mh / sh);
+    const ow = sw * sc, oh = sh * sc;
+    const ox = (mw - ow) / 2, oy = (mh - oh) / 2;
+    const dots = state.books.map(b => {
+      const col = b.slot % GRID.cols, row = Math.floor(b.slot / GRID.cols);
+      const px = ox + col * (ow / GRID.cols) + ow / GRID.cols / 2;
+      const py = oy + row * (oh / GRID.rows) + oh / GRID.rows / 2;
+      return `<i class="dot" style="left:${px - 2}px;top:${py - 2}px"></i>`;
+    }).join('');
+    const vx = -state.viewport.x * sc, vy = -state.viewport.y * sc;
+    const vw = Math.min(mw, bounds.vw * sc), vh = Math.min(mh, bounds.vh * sc);
+    g.innerHTML = dots + `<i class="you" style="left:${ox + vx}px;top:${oy + vy}px;width:${vw}px;height:${vh}px"></i>`;
+  }
+
+  // ---------- 手势状态机（书架层） ----------
+  let G = null; // {kind, sx, sy, lx, ly, tx0, ty0, bookId, slot, ghost, lastT, vx, vy, timer, moved}
+  const vp = els.viewport;
+
+  function down(e) {
+    if (state.openId || e.button !== 0) return;
+    const bookEl = e.target.closest('.book');
+    const emptyEl = e.target.closest('.empty');
+    computeBounds();
+    G = { kind: 'press', sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY,
+          tx0: state.viewport.x, ty0: state.viewport.y, vx: 0, vy: 0, lastT: performance.now(), moved: false,
+          bookId: bookEl ? bookEl.dataset.book : null, slot: emptyEl ? +emptyEl.dataset.slot : null, ghost: null, timer: null };
+    if (bookEl) {
+      if (state.organizing) G.kind = 'bookdrag';
+      else G.timer = setTimeout(() => beginBookDrag(e), LONGPRESS);
+    }
+    vp.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    if (!G) return;
+    const dx = e.clientX - G.sx, dy = e.clientY - G.sy;
+    const now = performance.now(), dt = Math.max(1, now - G.lastT);
+    G.vx = (e.clientX - G.lx) / dt * 16; G.vy = (e.clientY - G.ly) / dt * 16;
+    G.lx = e.clientX; G.ly = e.clientY; G.lastT = now;
+
+    if (G.kind === 'press') {
+      if (Math.hypot(dx, dy) > DRAG_TH) {
+        if (G.timer) clearTimeout(G.timer);
+        G.kind = 'pan'; G.moved = true;
+      }
+    }
+    if (G.kind === 'pan') {
+      applyViewport(G.tx0 + dx, G.ty0 + dy);
+    } else if (G.kind === 'bookdrag') {
+      if (!G.moved && Math.hypot(dx, dy) > DRAG_TH) { G.moved = true; ensureGhost(e); }
+      if (G.moved) { moveGhost(e); highlightSlot(e); }
+    }
+  }
+  function up(e) {
+    if (!G) return;
+    if (G.kind === 'bookdrag') { finishBookDrag(e); }
+    else if (G.kind === 'pan') { startInertia(); }
+    else if (G.kind === 'press') {
+      if (G.timer) clearTimeout(G.timer);
+      if (G.bookId && !state.organizing) openBook(G.bookId);
+      else if (G.slot != null && !state.organizing) createBook(G.slot);
+      else if (G.slot != null) focusSlot(G.slot, true);
+    }
+    if (G.ghost) G.ghost.remove();
+    G = null;
+  }
+  function startInertia() {
+    if (Math.hypot(G.vx, G.vy) < 1.2) { snapViewport(); return; }
+    let vx = G.vx, vy = G.vy;
+    const step = () => {
+      vx *= .94; vy *= .94;
+      state.viewport.x += vx; state.viewport.y += vy;
+      const c = clampOff(state.viewport.x, state.viewport.y);
+      if (c.x !== state.viewport.x || c.y !== state.viewport.y) { applyViewport(c.x, c.y); snapViewport(); return; }
+      applyViewport(state.viewport.x, state.viewport.y);
+      if (Math.hypot(vx, vy) > .2) requestAnimationFrame(step);
+      else snapViewport();
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ---------- 档案册拖拽 ----------
+  function beginBookDrag(e) {
+    G.kind = 'bookdrag'; G.moved = true;
+    ensureGhost(e);
+    const el = els.shelf.querySelector(`[data-book="${G.bookId}"]`);
+    if (el) el.classList.add('dragging');
+  }
+  function ensureGhost(e) {
+    if (G.ghost) return;
+    const b = bookById(G.bookId);
+    const g = document.createElement('div');
+    g.className = 'ghost';
+    g.style.cssText = `--spine:${b.spine};--spineDark:${spineDark(b.spine)};` +
+      `background:linear-gradient(90deg,var(--spine) 0%,var(--spine) 62%,var(--spineDark) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)`;
+    document.body.appendChild(g);
+    G.ghost = g;
+    moveGhost(e);
+  }
+  function moveGhost(e) {
+    if (G.ghost) G.ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-55%) rotate(2deg)`;
+  }
+  function highlightSlot(e) {
+    els.shelf.querySelectorAll('.empty.droptarget').forEach(x => x.classList.remove('droptarget'));
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const empty = over && over.closest ? over.closest('.empty') : null;
+    if (empty) empty.classList.add('droptarget');
+  }
+  function finishBookDrag(e) {
+    els.shelf.querySelectorAll('.empty.droptarget, .book.dragging').forEach(x => x.classList.remove('droptarget', 'dragging'));
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const empty = over && over.closest ? over.closest('.empty') : null;
+    let target = empty ? +empty.dataset.slot : null;
+    if (target == null) {
+      const bookEl = over && over.closest ? over.closest('.book') : null;
+      if (bookEl && bookEl.dataset.book !== G.bookId) target = bookById(bookEl.dataset.book).slot;
+    }
+    if (target == null) return;
+    const fromSlot = bookById(G.bookId).slot;
+    const other = state.books.find(b => b.slot === target);
+    const book = bookById(G.bookId);
+    const fromRect = bookSlotRect(fromSlot);
+    book.slot = target;
+    if (other) other.slot = fromSlot;
+    state.lastFocus = target;
+    renderShelf();
+    computeBounds();
+    animateBookFromRect(book.id, fromRect);
+  }
+  function bookSlotRect(slot) {
+    const el = els.shelf.children[slot];
+    return el ? el.getBoundingClientRect() : null;
+  }
+  function animateBookFromRect(id, fromRect) {
+    const el = els.shelf.querySelector(`[data-book="${id}"]`);
+    if (!el || !fromRect) return;
+    const to = el.getBoundingClientRect();
+    el.animate([{ transform: `translate(${fromRect.left - to.left}px,${fromRect.top - to.top}px)` }, { transform: 'translate(0,0)' }],
+      { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }
+
+  // ---------- 打开 / 关闭档案册 ----------
+  function openBook(id) {
+    const b = bookById(id);
+    if (!b) return;
+    state.openId = id;
+    state.lastFocus = b.slot;
+    renderBookView(b);
+    els.bookView.hidden = false;
+    const slotEl = els.shelf.querySelector(`[data-book="${id}"]`);
+    if (slotEl) {
+      // 以所在格子的屏幕位置为缩放原点，做出"从书架抽出"的效果（原点为面板本地坐标）
+      const r = slotEl.getBoundingClientRect();
+      const p = els.bvPanel.getBoundingClientRect();
+      els.bvPanel.style.transformOrigin = `${r.left + r.width / 2 - p.left}px ${r.top + r.height / 2 - p.top}px`;
+    } else {
+      els.bvPanel.style.transformOrigin = '50% 50%';
+    }
+    els.bvPanel.classList.remove('open'); void els.bvPanel.offsetWidth; els.bvPanel.classList.add('open');
+    document.body.classList.add('book-open');
+  }
+  function closeBook() {
+    state.openId = null;
+    F = null;
+    els.bookView.hidden = true;
+    els.folds.classList.remove('reordering');
+    els.folds.innerHTML = '';
+    document.body.classList.remove('book-open');
+  }
+
+  // ---------- 风琴本渲染 ----------
+  let foldIndex = 0;
+  function foldCount() { return els.folds.querySelectorAll('.fold').length; }
+  function foldWidth() { const f = els.folds.querySelector('.fold'); return f ? f.getBoundingClientRect().width : 300; }
+  function gapPx() { const v = parseFloat(getComputedStyle(els.folds).gap); return isNaN(v) ? 0 : v; }
+  function foldStep() { return foldWidth() + gapPx(); }
+  function centerX(i) {
+    const vw = els.accordion.clientWidth;
+    const padL = parseFloat(getComputedStyle(els.folds).paddingLeft) || 0;
+    return (vw - foldWidth()) / 2 - padL - i * foldStep();
+  }
+  function foldsHTML(b) {
+    let html = `<div class="fold cover" style="--spine:${b.spine}">` +
+      `<span class="emblem">◈</span>` +
+      `<div><div class="cov-title">${b.title}</div><div class="cov-sub">${b.subtitle}</div></div>` +
+      `<div class="cov-count">${b.cards.length} 件藏品</div></div>`;
+    b.cards.forEach((c, i) => {
+      html += `<div class="fold card" data-i="${i}" style="--sheet:${shade(c.c, .78)}">` +
+        `<div class="crease l"></div><div class="art">${artSVG(c, i)}</div>` +
+        `<div class="meta"><h3>${c.t}</h3><p>${c.y} · ${c.m}</p></div></div>`;
+    });
+    return html;
+  }
+  function renderBookView(b) {
+    els.bvTitle.textContent = b.title;
+    els.bvMeta.innerHTML = `共 <b>${b.cards.length}</b> 件藏品 · 点击折页逐折展开`;
+    els.folds.style.setProperty('--spine', b.spine);
+    foldIndex = 0;
+    rebuildFolds(b);
+    applyFold(false);
+  }
+  function rebuildFolds(b) {
+    els.folds.innerHTML = foldsHTML(b);
+    renderDots(b);
+    updateFoldNav();
+  }
+  function renderDots(b) {
+    els.foldDots.innerHTML = Array.from({ length: b.cards.length + 1 }, () => `<i></i>`).join('');
+  }
+  function applyFold(animate) {
+    foldIndex = Math.max(0, Math.min(foldCount() - 1, foldIndex));
+    els.folds.classList.toggle('anim', animate);
+    els.folds.style.transform = `translate3d(${centerX(foldIndex)}px,0,0)`;
+    updateFoldNav();
+  }
+  function updateFoldNav() {
+    const n = foldCount();
+    els.foldPrev.disabled = foldIndex <= 0;
+    els.foldNext.disabled = foldIndex >= n - 1;
+    [...els.foldDots.children].forEach((d, i) => d.classList.toggle('on', i === foldIndex));
+  }
+  function stepFold(dir) {
+    foldIndex = Math.max(0, Math.min(foldCount() - 1, foldIndex + dir));
+    applyFold(true);
+  }
+
+  // ---------- 风琴本手势：左右滑 / 点击逐折 / 长按排序 ----------
+  let F = null; // {startX,startIndex,lastX,lastT,vx,cardEl,i,timer,mode,off,fold,swapped}
+  function foldDown(e) {
+    if (!state.openId || e.button !== 0) return;
+    const cardEl = e.target.closest('.fold.card');
+    F = { startX: e.clientX, startIndex: foldIndex, lastX: e.clientX, lastT: performance.now(), vx: 0,
+          cardEl, i: cardEl ? +cardEl.dataset.i : -1,
+          timer: cardEl ? setTimeout(beginReorder, LONGPRESS) : null, mode: 'swipe', off: 0, fold: null, swapped: false };
+    els.folds.classList.remove('anim');
+    els.folds.setPointerCapture(e.pointerId);
+  }
+  function foldMove(e) {
+    if (!F) return;
+    const now = performance.now(), dt = Math.max(1, now - F.lastT), px = F.lastX;
+    F.vx = (e.clientX - px) / dt * 16; F.lastX = e.clientX; F.lastT = now;
+    if (F.mode === 'reorder') {
+      F.off += e.clientX - px;
+      const step = foldStep();
+      while (Math.abs(F.off) > step * .5) {
+        const dir = Math.sign(F.off);
+        if (!swapFold(dir)) break;
+        F.off -= dir * step;
+      }
+      if (F.fold) F.fold.style.transform = `translateX(${F.off}px) translateY(-10px) rotate(-.5deg)`;
+      return;
+    }
+    if (F.timer && Math.abs(e.clientX - F.startX) > DRAG_TH) { clearTimeout(F.timer); F.timer = null; }
+    const dx = e.clientX - F.startX;
+    els.folds.style.transform = `translate3d(${centerX(F.startIndex) + dx}px,0,0)`;
+  }
+  function foldUp(e) {
+    if (!F) return;
+    if (F.timer) clearTimeout(F.timer);
+    if (F.mode === 'reorder') { endReorder(); F = null; return; }
+    const dx = e.clientX - F.startX;
+    if (Math.abs(dx) <= DRAG_TH && F.i >= 0) {
+      // 点击逐折：点当前折前进，点其它折跳转（卡片序号 +1 = 折页序号，封面为 0）
+      const target = F.i + 1;
+      foldIndex = (target === foldIndex) ? Math.min(foldCount() - 1, foldIndex + 1) : target;
+      applyFold(true);
+    } else if (Math.abs(dx) > DRAG_TH) {
+      let dir = Math.round(-dx / foldStep());
+      if (Math.abs(F.vx) > 6 && dir === 0) dir = Math.sign(-F.vx);
+      foldIndex = Math.max(0, Math.min(foldCount() - 1, F.startIndex + dir));
+      applyFold(true);
+    }
+    F = null;
+  }
+  function beginReorder() {
+    if (!F || !F.cardEl) return;
+    F.mode = 'reorder';
+    els.folds.classList.add('reordering');
+    F.cardEl.classList.add('picked');
+    F.fold = F.cardEl;
+    F.off = 0;
+  }
+  function swapFold(dir) {
+    const b = bookById(state.openId);
+    const target = F.i + dir;
+    if (target < 0 || target >= b.cards.length) return false;
+    const [c] = b.cards.splice(F.i, 1);
+    b.cards.splice(target, 0, c);
+    F.i = target;
+    const cardEls = [...els.folds.querySelectorAll('.fold.card')];
+    const moving = F.fold;
+    const before = new Map(cardEls.map(f => [f, f.offsetLeft]));
+    const ordered = cardEls.filter(f => f !== moving);
+    ordered.splice(target, 0, moving);
+    const cover = els.folds.querySelector('.fold.cover');
+    let anchor = cover;
+    ordered.forEach(f => { els.folds.insertBefore(f, anchor.nextSibling); anchor = f; });
+    cardEls.forEach(f => {
+      if (f === moving) return;
+      const d = before.get(f) - f.offsetLeft;
+      if (Math.abs(d) > 1) f.animate([{ transform: `translateX(${d}px)` }, { transform: 'translateX(0)' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' });
+    });
+    F.swapped = true;
+    return true;
+  }
+  function endReorder() {
+    const b = bookById(state.openId);
+    if (F.fold) { F.fold.classList.remove('picked'); F.fold.style.transform = ''; }
+    els.folds.classList.remove('reordering');
+    rebuildFolds(b);
+    applyFold(true);
+    if (F.swapped) toast('已重新排序');
+  }
+
+  // ---------- 新建档案册 ----------
+  function createBook(slot) {
+    const id = 'b' + Date.now();
+    const palette = ['#6b3547', '#3f4a5c', '#5a6044', '#9a7b3f', '#8a4b3a', '#4f5b63'];
+    const c = palette[state.books.length % palette.length];
+    state.books.push({ id, title: '未命名档案册', subtitle: 'NEW ARCHIVE', spine: c, slot, cards: [
+      { t: '第一件藏品', y: '—', m: '材质未定', c, k: 'rings' } ] });
+    state.lastFocus = slot;
+    renderShelf();
+    focusSlot(slot, true);
+    openBook(id);
+    toast('已新建档案册，并放入第一件藏品');
+  }
+
+  // ---------- 送往展览 ----------
+  function emitSend(book) {
+    const detail = { bookId: book.id, title: book.title, count: book.cards.length, cards: book.cards.map((c, i) => ({ index: i, ...c })) };
+    document.dispatchEvent(new CustomEvent('life-museum:send-to-exhibition', { detail }));
+    if (typeof window.onSendToExhibition === 'function') window.onSendToExhibition(detail);
+    toast('已送往展览模块');
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2000);
+  }
+
+  // ---------- 事件绑定 ----------
+  vp.addEventListener('pointerdown', down);
+  vp.addEventListener('pointermove', move);
+  vp.addEventListener('pointerup', up);
+  vp.addEventListener('pointercancel', up);
+  vp.addEventListener('contextmenu', e => e.preventDefault());
+
+  els.organizeToggle.addEventListener('click', () => {
+    state.organizing = !state.organizing;
+    document.body.classList.toggle('organizing', state.organizing);
+    els.organizeToggle.setAttribute('aria-pressed', String(state.organizing));
+    toast(state.organizing ? '整理模式已开启 · 拖动换格' : '已回到浏览模式');
+  });
+  els.toExhibition.addEventListener('click', () => toast('展览模块即将开放'));
+  els.backBtn.addEventListener('click', backToRecent);
+  els.bvSend.addEventListener('click', () => { if (state.openId) emitSend(bookById(state.openId)); });
+  els.bookView.addEventListener('click', e => { if (e.target.closest('[data-action="close"]')) closeBook(); });
+  els.foldPrev.addEventListener('click', () => stepFold(-1));
+  els.foldNext.addEventListener('click', () => stepFold(1));
+  els.folds.addEventListener('pointerdown', foldDown);
+  els.folds.addEventListener('pointermove', foldMove);
+  els.folds.addEventListener('pointerup', foldUp);
+  els.folds.addEventListener('pointercancel', foldUp);
+  document.addEventListener('keydown', e => {
+    if (!state.openId) { if (e.key === 'Escape') backToRecent(); return; }
+    if (e.key === 'Escape') closeBook();
+    else if (e.key === 'ArrowRight') stepFold(1);
+    else if (e.key === 'ArrowLeft') stepFold(-1);
+  });
+  window.addEventListener('resize', () => { computeBounds(); snapViewport(); renderMinimap(); });
+
+  // ---------- 启动 ----------
+  function init() {
+    renderShelf();
+    computeBounds();
+    focusSlot(state.books[0].slot, false);
+    snapViewport();
+    document.documentElement.dataset.boot = 'ok';
+    window.__LM = { state, emitSend, GRID, artSVG, openBook, closeBook, stepFold, get foldIndex() { return foldIndex; } };
+    if (location.hash === '#selftest') runSelfTest();
+  }
+  function runSelfTest() {
+    const r = { ok: true, steps: [] };
+    const assert = (name, cond) => { r.steps.push(name + ':' + !!cond); if (!cond) r.ok = false; };
+    try {
+      // 视口平移钳制（初始聚焦第一本）
+      assert('pan-clamp', state.viewport.x <= 0 && state.viewport.y <= 0);
+      const first = state.books[0];
+      openBook(first.id);
+      assert('open', els.bookView.hidden === false);
+      assert('folds', els.folds.querySelectorAll('.fold').length === first.cards.length + 1);
+      assert('cover', !!els.folds.querySelector('.fold.cover'));
+      stepFold(1);
+      assert('step', foldIndex === 1);
+      stepFold(1);
+      assert('step2', foldIndex === 2);
+      // 模拟长按排序：把第 0 张卡拖到第 1 位
+      const card0 = els.folds.querySelector('.fold.card');
+      const title0 = first.cards[0].t;
+      F = { i: 0, fold: card0, mode: 'reorder', swapped: false, off: 0 };
+      els.folds.classList.add('reordering');
+      assert('swap', swapFold(1) === true);
+      assert('swap-data', first.cards[1].t === title0);
+      assert('swap-dom', els.folds.querySelectorAll('.fold.card')[1] === card0);
+      F = null;
+      els.folds.classList.remove('reordering');
+      emitSend(first);
+      closeBook();
+      assert('close', els.bookView.hidden === true);
+      // 空槽位新建档案册
+      const n0 = state.books.length;
+      createBook(0);
+      assert('create', state.books.length === n0 + 1 && bookById(state.books[n0].id).slot === 0);
+      assert('create-open', state.openId === state.books[n0].id);
+      closeBook();
+    } catch (err) { r.ok = false; r.error = String(err); }
+    document.documentElement.dataset.selftest = r.ok ? 'ok' : 'fail';
+    window.__SELFTEST = r;
+  }
+  init();
+})();
+</script>
+</body>
+</html>
