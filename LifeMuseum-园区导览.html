@@ -294,7 +294,7 @@ main{min-height:100svh}
         </g>
       </svg>
       <div id="plots"></div>
-      <button class="entrance" aria-label="入口 · 管理档案册">
+      <button class="entrance" aria-label="入口 · 第一座展馆">
         <svg class="icon" viewBox="0 0 16 26" aria-hidden="true"><path d="M8 18V3m-5 5 5-5 5 5"/><circle cx="8" cy="21" r="3.5"/></svg>
         入口
       </button>
@@ -381,19 +381,27 @@ function save() {
 }
 const entrance = document.querySelector('.entrance');
 entrance.disabled = parent===window;
-entrance.onclick=()=>parent.postMessage({openBooks:true},'*');
+function enterHall(index) {
+  if (!halls[index]) return notify('点亮最下方的加号，建成第一座展馆');
+  parent.postMessage({openHall:index},'*');
+}
+entrance.onclick=()=>enterHall(0);
 
 function drawMap() {
   const nodes = models.map((name,index)=>{
     const hall = halls[index];
-    const plot = document.createElement('div');
+    const plot = document.createElement(hall && parent!==window ? 'button' : 'div');
     plot.className = hall ? 'plot' : 'plot empty';
     plot.innerHTML = '<div class="pavilion">'+building(hall?.model ?? index)+'</div>';
     const pavilion = plot.firstElementChild;
     if (hall) {
-      plot.setAttribute('role','img');
-      plot.setAttribute('aria-label',hall.name);
-      plot.tabIndex=0;
+      if (parent!==window) {
+        plot.setAttribute('aria-label','进入'+hall.name+'典藏室');
+        plot.onclick=()=>enterHall(index);
+      } else {
+        plot.setAttribute('role','img');
+        plot.setAttribute('aria-label',hall.name);
+      }
       if (hall.name.length>5) plot.classList.add('long');
       const label = document.createElement('span');
       label.className='name';

@@ -244,16 +244,12 @@ const Campus = (() => {
   function building(model) {
     return '<svg class="model hallDrawing" viewBox="0 0 222 120" aria-hidden="true"><use href="#building-' + model + '"/></svg>';
   }
-  const key = 'life-museum-campus-v1';
+  // A fresh Demo starts empty without erasing the previous prototype's progress.
+  const key = 'life-museum-campus-v2';
   function readPark() {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
       if (valid(saved?.personal)) return saved.personal;
-      const legacy = JSON.parse(localStorage.getItem('lm-garden-v1'));
-      if (Array.isArray(legacy?.empty)) {
-        const halls = legacy.empty.map((hall,model)=>({...hall,model}));
-        if (valid(halls)) return halls;
-      }
     } catch { /* Storage can be disabled in private browsing. */ }
     return [];
   }

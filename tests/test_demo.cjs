@@ -68,6 +68,14 @@ async function run() {
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
     await send('Page.enable')
     await send('Runtime.enable')
+    // An older Demo may already have four halls. This release starts separately.
+    await send('Page.addScriptToEvaluateOnNewDocument', { source:`
+      if(location.protocol==='file:'){
+        const personal=Array.from({length:4},(_,model)=>({name:'旧馆',model,items:[]}))
+        localStorage.setItem('life-museum-campus-v1',JSON.stringify({personal}))
+        localStorage.setItem('lm-garden-v1',JSON.stringify({empty:personal}))
+      }
+    ` })
     await send('Page.navigate', { url: demo })
     await until(() => evaluate("document.body?.dataset.stage === 'write'"), 'record page')
     async function frame(name) {
@@ -93,7 +101,7 @@ async function run() {
       })()`)
       assert.deepEqual(state, {
         fixed: true, visible: true, labels: ['记录', '馆藏', '展览'],
-        selected: [stage === 'books' ? 'manage' : stage]
+        selected: [stage]
       })
     }
     const click = (selector, context) => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()', context)
@@ -150,6 +158,24 @@ async function run() {
         plainFooter:true, board:true, hint:true, sculpture:false
       })
     }
+    async function checkRoom(index,count) {
+      await until(()=>evaluate("document.body.dataset.stage==='room'"),'enter room')
+      assert.ok(await evaluate("!document.querySelector('#tabs').offsetHeight && document.querySelector('#room').offsetHeight===innerHeight"))
+      const room = await until(async()=>{
+        const ctx=await frame('room')
+        if(ctx && await evaluate("document.querySelectorAll('.slot').length===17",ctx))return ctx
+      },'room ready')
+      const name=['斜切入口','悬挑雨篷','圆形环廊','折板群峰'][index]
+      assert.deepEqual(await evaluate(`[document.querySelector('h1').textContent,
+        document.querySelectorAll('.slot.book').length,document.querySelectorAll('.slot.empty').length,
+        +document.querySelector('#total').textContent,document.querySelector('header').scrollWidth<=innerWidth]`,room),
+        ['0'+(index+1)+name+'·典藏室',count,17-count,count,true])
+      return room
+    }
+    async function backToPark(room) {
+      await click('#toPark',room)
+      await checkTabs('manage')
+    }
     for (const [width, height] of [[390, 844], [1280, 800]]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
       await checkTabs('write')
@@ -161,6 +187,9 @@ async function run() {
       await until(() => evaluate("document.activeElement.matches('.words')"), 'record input focus')
       await checkTabs('write')
       if (width === 390) {
+        await click('#history')
+        await until(()=>evaluate("document.querySelector('#list .empty')?.textContent==='这一天还没有记录'"),'empty journal')
+        await click('#journalBack')
         await stamp(0, 'first', true)
         await click('#later')
       }
@@ -170,8 +199,9 @@ async function run() {
       await until(() => evaluate("document.querySelectorAll('.plot .model').length === 4", park), 'four halls')
       assert.equal(await evaluate("document.querySelectorAll('.pin, .routes circle').length", park), 0)
       assert.equal(await evaluate("document.querySelector('header, #overview')", park), null)
-      const key = 'life-museum-campus-v1'
+      const key = 'life-museum-campus-v2'
       if (width === 1280) {
+        await evaluate(`for(let i=0;i<4;i++)localStorage.removeItem(roomShelves.key(i))`)
         await evaluate("localStorage.removeItem('" + key + "');location.reload()", park)
         park = await until(async () => {
           const current = await frame('manage')
@@ -220,6 +250,9 @@ async function run() {
           }, 'campus reload')
           await until(() => evaluate("document.querySelectorAll('.empty').length === 3", park), 'saved first hall')
           await checkPlots(1)
+          await click('.plot:first-child',park)
+          await backToPark(await checkRoom(0,0))
+          await checkPlots(1)
         }
         if (width === 390 && i < 3) {
           await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
@@ -242,13 +275,17 @@ async function run() {
         for (const type of ['mousePressed', 'mouseReleased']) {
           await send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 })
         }
+        const room=await checkRoom(i,0)
+        if(i===3) {
+          await click('.slot.empty',room)
+          await evaluate("document.querySelector('#titleInput').value='第四馆专册'",room)
+          await click('#save',room)
+          assert.equal(await evaluate("document.querySelector('.slot.book .title').textContent",room),'第四馆专册')
+        }
+        await backToPark(room)
       }
-      await delay(300)
-      assert.ok(await evaluate("!document.querySelector('#park').hidden && !document.querySelector('dialog[open]')", park))
-      await click('.entrance', park)
-      await checkTabs('books')
-      await click('#booksBack')
-      await checkTabs('manage')
+      await click('.entrance',park)
+      await backToPark(await checkRoom(0,0))
       // The blob exhibition can run in a separate renderer. Check its ready message.
       await evaluate(`window.exhibitReady = false;
         window.onmessage = event => {
@@ -266,19 +303,34 @@ async function run() {
       await checkTabs('manage')
       await click('[data-target=write]')
       await checkTabs('write')
-      await stamp(4, width === 390 ? 'first' : 'archive')
+      await stamp(4, 'first')
       await click('#halls [data-hall="3"]')
       await until(() => evaluate("document.body.dataset.stage === 'archive' && document.querySelector('#case').dataset.hall === '3'"), 'fourth hall')
       await click('#case .album')
-      await until(() => evaluate("!busy && current.hall === null && items.some(item => item.id === current.id && item.hall === 3 && item.book === 5)"), 'filing in fourth hall')
+      await until(() => evaluate("!busy && current.hall === null && items.some(item => item.id === current.id && item.hall === 3 && item.book === roomShelves.list(3)[0].id)"), 'filing in fourth hall')
       await checkTabs('write')
-      if (width === 390) {
+      await click('[data-target=manage]')
+      await click('.plot:nth-child(4)',park)
+      const fourth=await checkRoom(3,1)
+      await click('.slot.book',fourth)
+      await until(()=>evaluate("document.querySelector('#album').open && !busy && document.querySelector('.fold .caption strong')?.textContent==='封套测试'",fourth),'filed record in accordion')
+      await click('#return',fourth)
+      await until(()=>evaluate("!document.querySelector('#album').open",fourth),'close accordion')
+      await backToPark(fourth)
+      await click('[data-target=write]')
+      {
         await stamp(4, 'first')
         await click('#firstSpine .album')
         await evaluate("document.querySelector('#bookName').value = '测试册';document.querySelector('#bookName').dispatchEvent(new Event('input'))")
         await click('#createSubmit')
         await checkTabs('write')
       }
+      await click('[data-target=manage]')
+      await click('.plot:first-child',park)
+      const first=await checkRoom(0,1)
+      assert.equal(await evaluate("document.querySelector('.slot.book').getAttribute('aria-label')",first),'测试册，1 件藏品')
+      await backToPark(first)
+      await click('[data-target=write]')
       await stamp(4, 'archive')
       await until(() => evaluate("!document.querySelector('#case').classList.contains('arriving')"), 'books settled')
       assert.ok(await evaluate(`[...document.querySelectorAll('#case .album')].every(button => {
@@ -286,6 +338,23 @@ async function run() {
         return button.contains(document.elementFromPoint(rect.x+rect.width/2, rect.y+rect.height/2))
       })`))
       await click('#skip')
+      await checkTabs('write')
+      await send('Page.reload')
+      park = await until(async () => {
+        const current = await frame('manage')
+        if(current && current!==park && await evaluate("document.querySelectorAll('button.plot').length===4",current))return current
+      },'saved park after full reload')
+      await click('[data-target=manage]')
+      await checkTabs('manage')
+      await checkPlots(4)
+      await click('.plot:first-child',park)
+      const saved=await checkRoom(0,1)
+      await click('.slot.book',saved)
+      await until(()=>evaluate("document.querySelector('#album').open && !busy && cards[0]?.title==='封套测试'",saved),'saved card after reload')
+      await click('#return',saved)
+      await until(()=>evaluate("!document.querySelector('#album').open",saved),'return saved book')
+      await backToPark(saved)
+      await click('[data-target=write]')
       await checkTabs('write')
       console.log('PASS', width, height)
     }
