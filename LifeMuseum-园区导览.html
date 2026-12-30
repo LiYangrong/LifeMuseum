@@ -6,17 +6,10 @@
 <meta name="theme-color" content="#fafafa">
 <title>LifeMuseum · 园区导览</title>
 <style>
-/* Typography and the two safe edges shared with the outer app. */
 :root {
   color-scheme:light;
   --paper:#fafafa;
   --ink:#1f2124;
-  --dim:#5f6267;
-  --line:#d9dadb;
-  --top:env(safe-area-inset-top,0px);
-  --bar:clamp(62px,8.3svh,78px);
-  --header:calc(var(--bar) + var(--top));
-  --bottom:0px;
   --sheet:min(100%,clamp(480px,62svh,740px));
   --ease:cubic-bezier(.22,.72,.28,1);
   color:var(--ink);
@@ -36,22 +29,15 @@ button:disabled{cursor:default}
 svg{display:block}
 .icons{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round;flex:none}
-header{position:fixed;inset:0 0 auto;height:var(--header);padding-top:var(--top);background:var(--paper);border-bottom:1px solid #e2e3e5;z-index:4}
-.mast{height:100%;width:var(--sheet);margin:auto;display:flex;align-items:center;justify-content:space-between;padding-inline:clamp(20px,5.7vw,34px)}
-.wordmark{font:normal clamp(26px,6.8vw,32px)/1 Georgia,"Times New Roman",serif;letter-spacing:-.032em;-webkit-text-stroke:.3px}
-.text-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:7px;font-size:14px;letter-spacing:.06em;color:#414449}
-.text-action .icon{width:17px;height:17px}
-#overview .icon{width:15px;height:15px;stroke-width:1.65}
-main{padding-top:var(--header);min-height:100svh}
+main{min-height:100svh}
 #park{overflow:hidden;position:relative;isolation:isolate}
 .ground{
   position:relative;
   width:var(--sheet);
   margin:auto;
-  height:clamp(530px,calc(100svh - var(--header) - var(--bottom)),1100px);
+  height:clamp(530px,100svh,1100px);
   container-type:inline-size;
 }
-#park{padding-bottom:var(--bottom)}
 .terrain{position:absolute;inset:0 auto auto 50%;width:260%;height:100%;overflow:visible;transform:translateX(-50%);pointer-events:none;z-index:-1}
 .terrain path,.terrain ellipse,.terrain use{vector-effect:non-scaling-stroke}
 #landforms{fill:none;stroke:#b6bac0;stroke-width:.72;stroke-opacity:.38}
@@ -84,64 +70,27 @@ main{padding-top:var(--header);min-height:100svh}
 }
 .model{min-height:0;flex:1;width:100%;overflow:visible}
 .pavilion .model{flex:0 1 auto;aspect-ratio:222/120}
-.number{font:400 clamp(12px,3.1cqw,15px)/1.4 Arial,sans-serif;color:#717479;letter-spacing:.07em;font-variant-numeric:tabular-nums}
 .name{font-size:clamp(14px,3.8cqw,18px);line-height:1.4;font-weight:500;letter-spacing:.085em;overflow-wrap:anywhere;text-wrap:balance}
 .long .name{font-size:clamp(12px,3.1cqw,16px);letter-spacing:.015em}
-.plot:not(.empty){cursor:default}
-.plot:focus-visible .pavilion{transform:scale(1.12)}
+.plot:focus-visible .pavilion,.plot:has(.build:focus-visible) .pavilion{transform:scale(1.12)}
 @media(hover:hover){
-  .plot:not(.locked):hover .pavilion{transform:scale(1.12)}
-  .text-action:hover{color:#000}
+  .plot:hover .pavilion{transform:scale(1.12)}
 }
+.empty .model{filter:url(#silhouette)}
+.build{
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+  color:#1f2124;background:#fff;box-shadow:0 2px 7px #22252b22;
+}
+.build .icon{width:24px;height:24px;stroke-width:1.8}
+.build:active{background:#f1f3f4}
+@keyframes built{from{opacity:.4;scale:.92}to{opacity:1;scale:1}}
 .entrance{position:absolute;top:94.1%;left:26.5%;transform:translate(-7.5px,-50%);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:.12em;color:#505359;min-height:44px}
 .entrance .icon{height:23px;width:15px;stroke-width:1.25}
-.empty .pavilion{width:89%;height:74%;max-height:26cqw;border:1px dashed #9a9da1;color:#383a3f}
-.empty .icon{width:29px;height:29px;stroke-width:1.1}
-.empty .name{font-size:clamp(13px,3.5cqw,17px)}
-.empty.chosen .pavilion{animation:breathe .9s ease-in-out infinite alternate}
-@keyframes breathe{from{border-color:#b4b6b9}to{border-color:#414449}}
-.locked .pavilion{color:#717479;border-color:#d1d2d4}
-.locked .icon{width:20px;height:20px}
 @media(max-width:355px){.name{font-size:13px}.long .name{font-size:12px}}
 @media(min-width:481px) and (max-height:740px){.ground{height:675px}}
-dialog{width:min(92vw,428px);max-height:calc(100dvh - 32px - var(--top) - env(safe-area-inset-bottom,0px));padding:22px 24px 24px;border:0;overflow-y:auto;background:#fff;color:var(--ink);border-radius:18px;box-shadow:0 20px 55px #14171c20}
-dialog::backdrop{background:rgb(27 30 35 / .22)}
-dialog[open]{animation:enter .28s var(--ease)}
-@keyframes enter{from{opacity:0;transform:translateY(10px)}}
-.dialog-head,.line,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.dialog-head{margin-bottom:18px}
-.dialog-head h2{font-size:20px;font-weight:550;letter-spacing:.06em}
-#close{width:44px;height:44px;margin:-8px -11px -8px 0;display:grid;place-items:center}
-#summary{color:var(--dim);font-size:14px;margin:-7px 0 14px}
-.line{border-top:1px solid #ececed;width:100%;min-height:62px;text-align:left}
-.line .model{flex:0 0 65px;height:43px}
-.line .icon:first-child{flex:0 0 65px}
-.line b{font-weight:500;flex:1;overflow-wrap:anywhere}
-.line small{color:var(--dim);font-size:13px}
-.line .icon:last-child{width:16px}
-.primary{background:#1f2124;color:white;min-height:46px;padding:11px 20px;border-radius:7px;letter-spacing:.07em}
-.primary:hover{background:#36383b}
-.primary:disabled{background:#e5e5e6;color:#73767a}
-.wide{width:100%;margin-top:20px}
-fieldset{padding:0;border:0;min-width:0}
-legend,.field{font-size:14px;color:#4e5156;display:block}
-legend{padding:0;margin:0 0 10px}
-.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.appearance{position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 5px 9px;font-size:13px;letter-spacing:.06em}
-.appearance input{position:absolute;inset:0;margin:0;width:100%;height:100%;appearance:none;border:1px solid #d9dadb;border-radius:8px;cursor:pointer}
-.appearance input:checked{border:1.5px solid var(--ink)}
-.appearance input:checked:after{content:"";position:absolute;top:8px;right:8px;width:6px;height:6px;background:var(--ink);border-radius:50%}
-.appearance .model{flex:none;width:73%;height:clamp(44px,8svh,75px)}
-.field{margin-top:15px}
-.field input,.field textarea,.field select{width:100%;padding:10px 12px;border:1px solid #d9dadb;border-radius:6px;background:white;color:var(--ink);margin-top:6px;font-size:16px}
-.field textarea{resize:vertical;min-height:124px}
-.actions{justify-content:flex-end;margin-top:20px}
-.actions .text-action{padding-inline:8px}
-.error{font-size:14px;color:#45474b;margin-top:8px}
-#message{position:fixed;bottom:calc(var(--bottom) + 14px);left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:14px;padding:10px 16px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:6}
-#message:empty,.error:empty{display:none}
-html:has(dialog[open]){overflow:hidden}
-@media(max-width:360px){dialog{padding:20px 16px}.line{gap:8px}.line small{font-size:12px}.line b{font-size:14px}}
+#message{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:14px;padding:10px 16px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:6}
+#message:empty{display:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -149,9 +98,10 @@ html:has(dialog[open]){overflow:hidden}
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M12 3V21M3 12H21"/></symbol>
-    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
-    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <filter id="silhouette">
+      <feFlood flood-color="#b5bdc5"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
     <filter id="ground-shadow" x="-16%" y="-70%" width="132%" height="250%" color-interpolation-filters="sRGB">
       <feDropShadow dx="0" dy="1.9" stdDeviation="1.7" flood-color="#25292e" flood-opacity=".34"/>
       <feDropShadow dx="1.1" dy="3.6" stdDeviation="4.2" flood-color="#555b62" flood-opacity=".19"/>
@@ -169,13 +119,13 @@ html:has(dialog[open]){overflow:hidden}
     <stop offset="1" stop-color="#7c7d80"/>
     </linearGradient>
     <linearGradient id="lmArch1-reveal" x2="0" y2="1">
-    <stop offset="0" stop-color="#68696c"/>
-    <stop offset="1" stop-color="#2c2d30"/>
+    <stop offset="0" stop-color="#9baab2"/>
+    <stop offset="1" stop-color="#75838b"/>
     </linearGradient>
     <linearGradient id="lmArch1-glazing" x2="0" y2="1">
-    <stop offset="0" stop-color="#202124"/>
-    <stop offset="0.5" stop-color="#727376"/>
-    <stop offset="1" stop-color="#bfc0c3"/>
+    <stop offset="0" stop-color="#a5c0cd"/>
+    <stop offset="0.5" stop-color="#c8dfe7"/>
+    <stop offset="1" stop-color="#edf6f7"/>
     </linearGradient>
     <linearGradient id="lmArch1-canopy" x2="0.2" y2="1">
     <stop offset="0" stop-color="#fcfdff"/>
@@ -186,23 +136,23 @@ html:has(dialog[open]){overflow:hidden}
     <path d="M9 95 64 83 207 91 166 110Z" fill="#7b7c7f" filter="url(#ground-shadow)"/>
     <path d="M10 94 62 82 206 89 166 107Z" fill="#d9dadd" stroke="none" stroke-width="1"/>
     <path d="M24 63 133 41 120 100 24 93Z" fill="url(#lmArch1-glazing)" stroke="none" stroke-width="1"/>
-    <path d="M27 65v28M38.333 65.833v28M49.667 66.667v28M61 67.5v28M72.333 68.333v28M83.667 69.167v28M95 70v28" fill="none" stroke="#2f3033" stroke-width="1.65"/>
-    <path d="M25 85 92 89M56 95V79L73 80V97" fill="none" stroke="#2c2d30" stroke-width="1.9"/>
-    <path d="M20 67 137 37 99 75 20 82Z" fill="#2f3033" stroke="none" stroke-width="1"/>
+    <path d="M27 65v28M38.333 65.833v28M49.667 66.667v28M61 67.5v28M72.333 68.333v28M83.667 69.167v28M95 70v28" fill="none" stroke="#72858f" stroke-width="1.65"/>
+    <path d="M25 85 92 89M56 95V79L73 80V97" fill="none" stroke="#748792" stroke-width="1.9"/>
+    <path d="M20 67 137 37 99 75 20 82Z" fill="#72858f" stroke="none" stroke-width="1"/>
     <path d="M8 76 111 53 90 69 24 80Z" fill="url(#lmArch1-reveal)" stroke="none" stroke-width="1"/>
-    <path d="M111 53 103 77 77 98 58 96Z" fill="#4a4b4e" stroke="none" stroke-width="1"/>
-    <path d="M71 84 82 74 82 96 71 96Z" fill="#414245" stroke="none" stroke-width="1"/>
+    <path d="M111 53 103 77 77 98 58 96Z" fill="#88959b" stroke="none" stroke-width="1"/>
+    <path d="M71 84 82 74 82 96 71 96Z" fill="#687b85" stroke="none" stroke-width="1"/>
     <path d="M165 8 206 24 206 90 165 107Z" fill="url(#lmArch1-edge)" stroke="#8d8e91" stroke-width="1"/>
     <path d="M8 39 165 8V107L66 99 111 53 8 76Z" fill="url(#lmArch1-face)" stroke="#b2b3b6" stroke-width="1.15"/>
     <path d="M10 40 163 10V104" fill="none" stroke="#fff" stroke-width="1.65"/>
     <path d="M8.5 76 111 53 66 99" fill="none" stroke="#a0a1a4" stroke-width="1.15"/>
     <path d="M60 29V63M128 16V104M9 58 165 33M166 33 205 43" fill="none" stroke="#c1c2c5" stroke-width="0.58"/>
-    <path d="M128 44 165 39V55L128 58Z" fill="#1d1e21" stroke="none" stroke-width="1"/>
+    <path d="M128 44 165 39V55L128 58Z" fill="#73848b" stroke="none" stroke-width="1"/>
     <path d="M131 46 162 42V52L131 55Z" fill="url(#lmArch1-glazing)" stroke="none" stroke-width="1"/>
-    <path d="M143 44V55M154 42V54" fill="none" stroke="#1b1c1f" stroke-width="1.75"/>
-    <path d="M165 39 186 44V58L165 55Z" fill="#2a2b2e" stroke="none" stroke-width="1"/>
-    <path d="M167 43 183 46V55L167 52Z" fill="#646568" stroke="none" stroke-width="1"/>
-    <path d="M176 44V54" fill="none" stroke="#2a2b2e" stroke-width="1.4"/>
+    <path d="M143 44V55M154 42V54" fill="none" stroke="#657783" stroke-width="1.75"/>
+    <path d="M165 39 186 44V58L165 55Z" fill="#728692" stroke="none" stroke-width="1"/>
+    <path d="M167 43 183 46V55L167 52Z" fill="#b1cbd7" stroke="none" stroke-width="1"/>
+    <path d="M176 44V54" fill="none" stroke="#728692" stroke-width="1.4"/>
     <path d="M15 96 165 108 208 91" fill="none" stroke="#5c5d60" stroke-width="1"/>
     </symbol>
 <symbol id="building-1" viewBox="0 0 222 120">
@@ -218,13 +168,13 @@ html:has(dialog[open]){overflow:hidden}
     <stop offset="1" stop-color="#7c7d80"/>
     </linearGradient>
     <linearGradient id="lmArch2-reveal" x2="0" y2="1">
-    <stop offset="0" stop-color="#68696c"/>
-    <stop offset="1" stop-color="#2c2d30"/>
+    <stop offset="0" stop-color="#9baab2"/>
+    <stop offset="1" stop-color="#75838b"/>
     </linearGradient>
     <linearGradient id="lmArch2-glazing" x2="0" y2="1">
-    <stop offset="0" stop-color="#202124"/>
-    <stop offset="0.5" stop-color="#727376"/>
-    <stop offset="1" stop-color="#bfc0c3"/>
+    <stop offset="0" stop-color="#a5c0cd"/>
+    <stop offset="0.5" stop-color="#c8dfe7"/>
+    <stop offset="1" stop-color="#edf6f7"/>
     </linearGradient>
     <linearGradient id="lmArch2-canopy" x2="0.2" y2="1">
     <stop offset="0" stop-color="#fcfdff"/>
@@ -235,14 +185,14 @@ html:has(dialog[open]){overflow:hidden}
     <path d="M8 96 56 85 209 92 169 110Z" fill="#737477" filter="url(#ground-shadow)"/>
     <path d="M8 94 56 83 209 90 169 107Z" fill="#d6d7da" stroke="none" stroke-width="1"/>
     <path d="M167 10 206 23 206 90 167 105Z" fill="url(#lmArch2-edge)" stroke="#8d8e91" stroke-width="1"/>
-    <path d="M16 21 166 11 166 104 16 94Z" fill="#3c3d40" stroke="none" stroke-width="1"/>
+    <path d="M16 21 166 11 166 104 16 94Z" fill="#889aa4" stroke="none" stroke-width="1"/>
     <path d="M23 32 158 25 158 102 23 93Z" fill="url(#lmArch2-glazing)" stroke="none" stroke-width="1"/>
-    <path d="M28 32v61M42 31.444v62.444M56 30.889v63.889M70 30.333v65.333M84 29.778v66.778M98 29.222v68.222M112 28.667v69.667M126 28.111v71.111M140 27.556v72.556M154 27v74" fill="none" stroke="#2f3033" stroke-width="1.65"/>
-    <path d="M23 46 156 42M26 81 155 86M27 92 156 101" fill="none" stroke="#393a3d" stroke-width="1.45"/>
-    <path d="M24 58 158 47 158 72 26 79Z" fill="#353639" stroke="none" stroke-width="1"/>
-    <path d="M36 66 41 66V94L36 94Z" fill="#414245" stroke="none" stroke-width="1"/>
-    <path d="M78 74 110 75V100L78 98Z" fill="#2f3033" stroke="none" stroke-width="1"/>
-    <path d="M81 77 93 77V97L81 96ZM96 77 107 78V98L96 97Z" fill="#b8b9bc" stroke="none" stroke-width="1"/>
+    <path d="M28 32v61M42 31.444v62.444M56 30.889v63.889M70 30.333v65.333M84 29.778v66.778M98 29.222v68.222M112 28.667v69.667M126 28.111v71.111M140 27.556v72.556M154 27v74" fill="none" stroke="#72858f" stroke-width="1.65"/>
+    <path d="M23 46 156 42M26 81 155 86M27 92 156 101" fill="none" stroke="#748792" stroke-width="1.45"/>
+    <path d="M24 58 158 47 158 72 26 79Z" fill="#879ba6" stroke="none" stroke-width="1"/>
+    <path d="M36 66 41 66V94L36 94Z" fill="#687b85" stroke="none" stroke-width="1"/>
+    <path d="M78 74 110 75V100L78 98Z" fill="#72858f" stroke="none" stroke-width="1"/>
+    <path d="M81 77 93 77V97L81 96ZM96 77 107 78V98L96 97Z" fill="#d9edf4" stroke="none" stroke-width="1"/>
     <path d="M12 95V19L167 10V105L150 104V26L25 32V96Z" fill="url(#lmArch2-face)" stroke="#b2b3b6" stroke-width="1.15"/>
     <path d="M25 32 33 37V96L25 96Z" fill="url(#lmArch2-edge)" stroke="none" stroke-width="1"/>
     <path d="M25 32 150 26 150 30 33 37Z" fill="url(#lmArch2-reveal)" stroke="none" stroke-width="1"/>
@@ -267,13 +217,13 @@ html:has(dialog[open]){overflow:hidden}
     <stop offset="1" stop-color="#7c7d80"/>
     </linearGradient>
     <linearGradient id="lmArch3-reveal" x2="0" y2="1">
-    <stop offset="0" stop-color="#68696c"/>
-    <stop offset="1" stop-color="#2c2d30"/>
+    <stop offset="0" stop-color="#9baab2"/>
+    <stop offset="1" stop-color="#75838b"/>
     </linearGradient>
     <linearGradient id="lmArch3-glazing" x2="0" y2="1">
-    <stop offset="0" stop-color="#202124"/>
-    <stop offset="0.5" stop-color="#727376"/>
-    <stop offset="1" stop-color="#bfc0c3"/>
+    <stop offset="0" stop-color="#a5c0cd"/>
+    <stop offset="0.5" stop-color="#c8dfe7"/>
+    <stop offset="1" stop-color="#edf6f7"/>
     </linearGradient>
     <linearGradient id="lmArch3-canopy" x2="0.2" y2="1">
     <stop offset="0" stop-color="#fcfdff"/>
@@ -292,25 +242,25 @@ html:has(dialog[open]){overflow:hidden}
     <stop offset="1" stop-color="#88898c"/>
     </linearGradient>
     <linearGradient id="lmArch3-pane" x2="1" y2="0.05">
-    <stop offset="0" stop-color="#303134"/>
-    <stop offset="0.167" stop-color="#3d3e41"/>
-    <stop offset="0.333" stop-color="#5d5e61"/>
-    <stop offset="0.5" stop-color="#949598"/>
-    <stop offset="0.667" stop-color="#515255"/>
-    <stop offset="0.833" stop-color="#292a2d"/>
-    <stop offset="1" stop-color="#202124"/>
+    <stop offset="0" stop-color="#94aebc"/>
+    <stop offset="0.167" stop-color="#abc7d5"/>
+    <stop offset="0.333" stop-color="#c6dce5"/>
+    <stop offset="0.5" stop-color="#ecf7f9"/>
+    <stop offset="0.667" stop-color="#c2d9e3"/>
+    <stop offset="0.833" stop-color="#a6c2cf"/>
+    <stop offset="1" stop-color="#8da9b9"/>
     </linearGradient>
     </defs>
     <ellipse cx="111" cy="93" rx="95" ry="22" fill="#7d7e81" filter="url(#ground-shadow)"/>
     <path d="M16 90 A95 22 0 0 0 206 90v3 A95 22 0 0 1 16 93Z" fill="url(#lmArch3-drum)" stroke="#949598" stroke-width="0.9"/>
     <ellipse cx="111" cy="90" rx="95" ry="22" fill="#eaebee" stroke="#afb0b3" stroke-width="0.9"/>
-    <path d="M31 57 A80 22 0 0 0 191 57v34 A80 22 0 0 1 31 91Z" fill="url(#lmArch3-pane)" stroke="#3a3b3e" stroke-width="0.85"/>
-    <path d="M31 57v34M32.362 61.042v34M36.402 64.947v34M42.983 68.582v34M51.879 71.821v34M62.789 74.556v34M75.341 76.694v34M89.107 78.16v34M103.619 78.906v34M118.381 78.906v34M132.893 78.16v34M146.659 76.694v34M159.211 74.556v34M170.121 71.821v34M179.017 68.582v34M185.598 64.947v34M189.638 61.042v34M191 57v34" fill="none" stroke="#2f3033" stroke-width="1.05"/>
-    <path d="M31 70 A80 22 0 0 0 191 70" fill="none" stroke="#303134" stroke-width="1.35"/>
+    <path d="M31 57 A80 22 0 0 0 191 57v34 A80 22 0 0 1 31 91Z" fill="url(#lmArch3-pane)" stroke="#748792" stroke-width="0.85"/>
+    <path d="M31 57v34M32.362 61.042v34M36.402 64.947v34M42.983 68.582v34M51.879 71.821v34M62.789 74.556v34M75.341 76.694v34M89.107 78.16v34M103.619 78.906v34M118.381 78.906v34M132.893 78.16v34M146.659 76.694v34M159.211 74.556v34M170.121 71.821v34M179.017 68.582v34M185.598 64.947v34M189.638 61.042v34M191 57v34" fill="none" stroke="#72858f" stroke-width="1.05"/>
+    <path d="M31 70 A80 22 0 0 0 191 70" fill="none" stroke="#738692" stroke-width="1.35"/>
     <path d="M31 71 A80 22 0 0 0 191 71" fill="none" stroke="#a4a5a8" stroke-width="0.45"/>
-    <path d="M88 77 Q111 81 134 77 V111 Q111 115 88 111Z" fill="#323336" stroke="none" stroke-width="1"/>
+    <path d="M88 77 Q111 81 134 77 V111 Q111 115 88 111Z" fill="#788e9b" stroke="none" stroke-width="1"/>
     <path d="M91 83 Q111 86 131 83 V110 Q111 113 91 110Z" fill="url(#lmArch3-glazing)" stroke="none" stroke-width="1"/>
-    <path d="M111 85V113 M91 102Q111 105 131 102" fill="none" stroke="#2f3033" stroke-width="1.4"/>
+    <path d="M111 85V113 M91 102Q111 105 131 102" fill="none" stroke="#72858f" stroke-width="1.4"/>
     <path d="M106 96v6 M116 96v6" fill="none" stroke="#e2e3e6" stroke-width="1"/>
     <path d="M12 29 A99 22 0 0 0 210 29v30 A99 22 0 0 1 12 59Z" fill="url(#lmArch3-drum)" stroke="#a8a9ac" stroke-width="1.05"/>
     <path d="M12 56 A99 22 0 0 0 210 56" fill="none" stroke="#9d9ea1" stroke-width="0.6"/>
@@ -318,9 +268,9 @@ html:has(dialog[open]){overflow:hidden}
     <ellipse cx="111" cy="29" rx="99" ry="22" fill="#f9fafd" stroke="#adaeb1" stroke-width="1"/>
     <ellipse cx="111" cy="29" rx="88" ry="18" fill="#edeef1" stroke="#bbbcbf" stroke-width="0.75"/>
     <ellipse cx="111" cy="29" rx="56" ry="12" fill="#7a7b7e" stroke="#9b9c9f" stroke-width="0.6"/>
-    <ellipse cx="111" cy="30" rx="54" ry="10" fill="#333437" stroke="none" stroke-width="1"/>
+    <ellipse cx="111" cy="30" rx="54" ry="10" fill="#80939e" stroke="none" stroke-width="1"/>
     <ellipse cx="111" cy="30" rx="51" ry="8" fill="url(#lmArch3-glazing)" stroke="none" stroke-width="1"/>
-    <path d="M62 29H160M75 24L75 36 M95 22V38 M111 22V38 M127 22V38 M147 24V36" fill="none" stroke="#313235" stroke-width="1.2"/>
+    <path d="M62 29H160M75 24L75 36 M95 22V38 M111 22V38 M127 22V38 M147 24V36" fill="none" stroke="#718793" stroke-width="1.2"/>
     <path d="M25 41V69 M61 48V78 M111 51V81 M162 48V78 M195 41V71" fill="none" stroke="#aeafb2" stroke-width="0.6"/>
     <path d="M12 30 A99 22 0 0 0 210 30" fill="none" stroke="#fff" stroke-width="1.1"/>
     </symbol>
@@ -337,13 +287,13 @@ html:has(dialog[open]){overflow:hidden}
     <stop offset="1" stop-color="#7c7d80"/>
     </linearGradient>
     <linearGradient id="lmArch4-reveal" x2="0" y2="1">
-    <stop offset="0" stop-color="#68696c"/>
-    <stop offset="1" stop-color="#2c2d30"/>
+    <stop offset="0" stop-color="#9baab2"/>
+    <stop offset="1" stop-color="#75838b"/>
     </linearGradient>
     <linearGradient id="lmArch4-glazing" x2="0" y2="1">
-    <stop offset="0" stop-color="#202124"/>
-    <stop offset="0.5" stop-color="#727376"/>
-    <stop offset="1" stop-color="#bfc0c3"/>
+    <stop offset="0" stop-color="#a5c0cd"/>
+    <stop offset="0.5" stop-color="#c8dfe7"/>
+    <stop offset="1" stop-color="#edf6f7"/>
     </linearGradient>
     <linearGradient id="lmArch4-canopy" x2="0.2" y2="1">
     <stop offset="0" stop-color="#fcfdff"/>
@@ -353,53 +303,44 @@ html:has(dialog[open]){overflow:hidden}
     </defs>
     <defs>
     <linearGradient id="lmArch4-slot" x2="1" y2="0.4">
-    <stop offset="0" stop-color="#242528"/>
-    <stop offset="0.333" stop-color="#4e4f52"/>
-    <stop offset="0.667" stop-color="#8e8f92"/>
-    <stop offset="1" stop-color="#333437"/>
+    <stop offset="0" stop-color="#9bb5c1"/>
+    <stop offset="0.333" stop-color="#c1d9e3"/>
+    <stop offset="0.667" stop-color="#e6f4f8"/>
+    <stop offset="1" stop-color="#a6c2cf"/>
     </linearGradient>
     </defs>
     <path d="M9 95 58 84 209 92 166 111Z" fill="#7d7e81" filter="url(#ground-shadow)"/>
     <path d="M9 93 58 82 209 90 166 108Z" fill="#e3e4e7" stroke="none" stroke-width="1"/>
-    <path d="M23 61 55 55 74 41 114 38 135 22 200 39 200 90 166 105 23 93Z" fill="url(#lmArch4-slot)" stroke="#555659" stroke-width="1"/>
+    <path d="M23 61 55 55 74 41 114 38 135 22 200 39 200 90 166 105 23 93Z" fill="url(#lmArch4-slot)" stroke="#788b96" stroke-width="1"/>
     <path d="M20 69 165 54 165 107 20 94Z" fill="url(#lmArch4-glazing)" stroke="none" stroke-width="1"/>
-    <path d="M24 70v24M34.462 68.923v25.846M44.923 67.846v27.692M55.385 66.769v29.538M65.846 65.692v31.385M76.308 64.615v33.231M86.769 63.538v35.077M97.231 62.462v36.923M107.692 61.385v38.769M118.154 60.308v40.615M128.615 59.231v42.462M139.077 58.154v44.308M149.538 57.077v46.154M160 56v48" fill="none" stroke="#2f3033" stroke-width="1.65"/>
-    <path d="M21 81L166 82 M20 73L165 66" fill="none" stroke="#323336" stroke-width="1.5"/>
+    <path d="M24 70v24M34.462 68.923v25.846M44.923 67.846v27.692M55.385 66.769v29.538M65.846 65.692v31.385M76.308 64.615v33.231M86.769 63.538v35.077M97.231 62.462v36.923M107.692 61.385v38.769M118.154 60.308v40.615M128.615 59.231v42.462M139.077 58.154v44.308M149.538 57.077v46.154M160 56v48" fill="none" stroke="#72858f" stroke-width="1.65"/>
+    <path d="M21 81L166 82 M20 73L165 66" fill="none" stroke="#788e9b" stroke-width="1.5"/>
     <path d="M135 22L177 38L200 44V91L166 107L135 104Z" fill="url(#lmArch4-slot)" stroke="none" stroke-width="1"/>
     <path d="M178 32l25 6V91L178 103Z" fill="url(#lmArch4-edge)" stroke="#8d8e91" stroke-width="1"/>
     <path d="M135 4L178 32V103L135 99Z" fill="url(#lmArch4-face)" stroke="#b2b3b6" stroke-width="1.15"/>
     <path d="M136 6L177 34V101" fill="none" stroke="#ffffff" stroke-width="1.5"/>
     <path d="M135 80L178 83 M155.64 17.44V101" fill="none" stroke="#bcbdc0" stroke-width="0.58"/>
     <path d="M114 44L135 22V105L114 103Z" fill="url(#lmArch4-slot)" stroke="none" stroke-width="1"/>
-    <path d="M122 36V104 M130 28V104 M114 65L135 61 M114 80L135 79" fill="none" stroke="#2c2d30" stroke-width="1.2"/>
+    <path d="M122 36V104 M130 28V104 M114 65L135 61 M114 80L135 79" fill="none" stroke="#748792" stroke-width="1.2"/>
     <path d="M114 51l14 6V96.28L114 103Z" fill="url(#lmArch4-edge)" stroke="#8d8e91" stroke-width="1"/>
     <path d="M74 25L114 51V103L74 99Z" fill="url(#lmArch4-face)" stroke="#b2b3b6" stroke-width="1.15"/>
     <path d="M75 27L113 53V101" fill="none" stroke="#ffffff" stroke-width="1.5"/>
     <path d="M74 80L114 83 M93.2 37.48V101" fill="none" stroke="#bcbdc0" stroke-width="0.58"/>
     <path d="M55 60L74 41V99L55 97Z" fill="url(#lmArch4-slot)" stroke="none" stroke-width="1"/>
-    <path d="M61 54V97 M68 47V98 M55 77H74" fill="none" stroke="#2c2d30" stroke-width="1.1"/>
+    <path d="M61 54V97 M68 47V98 M55 77H74" fill="none" stroke="#748792" stroke-width="1.1"/>
     <path d="M55 69l13 6V90.76L55 97Z" fill="url(#lmArch4-edge)" stroke="#8d8e91" stroke-width="1"/>
     <path d="M15 48L55 69V97L15 93Z" fill="url(#lmArch4-face)" stroke="#b2b3b6" stroke-width="1.15"/>
     <path d="M16 50L54 71V95" fill="none" stroke="#ffffff" stroke-width="1.5"/>
     <path d="M15 74L55 77 M34.2 58.08V95" fill="none" stroke="#bcbdc0" stroke-width="0.58"/>
-    <path d="M74 99V80L114 83V103Z" fill="#313235" stroke="none" stroke-width="1"/>
+    <path d="M74 99V80L114 83V103Z" fill="#718793" stroke="none" stroke-width="1"/>
     <path d="M78 99V84L109 86V102Z" fill="url(#lmArch4-glazing)" stroke="none" stroke-width="1"/>
-    <path d="M93 85V101 M78 92L109 94" fill="none" stroke="#2b2c2f" stroke-width="1.3"/>
+    <path d="M93 85V101 M78 92L109 94" fill="none" stroke="#6d818e" stroke-width="1.3"/>
     <path d="M90 93V97 M96 93V97" fill="none" stroke="#e5e6e9" stroke-width="1.05"/>
     <path d="M10 94L166 109L209 91" fill="none" stroke="#656669" stroke-width="1"/>
     </symbol>
 
   </defs>
 </svg>
-<header>
-  <div class="mast">
-    <div class="wordmark" lang="en">LifeMuseum</div>
-    <button class="text-action" id="overview" aria-haspopup="dialog">
-      园区总览
-      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
-    </button>
-  </div>
-</header>
 <main>
   <section id="park" aria-label="园区导览">
     <div class="ground">
@@ -590,26 +531,18 @@ html:has(dialog[open]){overflow:hidden}
         </g>
       </svg>
       <div id="plots"></div>
-      <div class="entrance">
+      <button class="entrance" aria-label="入口 · 管理档案册">
         <svg class="icon" viewBox="0 0 16 26" aria-hidden="true"><path d="M8 18V3m-5 5 5-5 5 5"/><circle cx="8" cy="21" r="3.5"/></svg>
         入口
-      </div>
+      </button>
     </div>
   </section>
 </main>
-<dialog id="popup" aria-labelledby="heading">
-  <div class="dialog-head">
-    <h2 id="heading"></h2>
-    <button id="close" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
-  </div>
-  <div id="content"></div>
-</dialog>
 <div id="message" role="status"></div>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const models = ['斜切入口','悬挑雨篷','圆形环廊','折板群峰'];
-const number = i => String(i + 1).padStart(2, '0');
 const icon = id => '<svg class="icon" aria-hidden="true"><use href="#' + id + '"/></svg>';
 function building(i) {
   return '<svg class="model" viewBox="0 0 222 120" aria-hidden="true"><use href="#building-' + i + '"/></svg>';
@@ -672,39 +605,25 @@ contours(
   7
 );
 
-const demoItems = [
-  ['临出门，外婆往我的口袋里塞了两颗橘子。','窗边的第一盆薄荷','周日的晚饭'],
-  ['车开了半小时，口袋里还是暖的。','到站前的最后一个隧道。'],
-  ['下午三点，老地方见。','一起去看的第一场展览'],
-  ['写给明年春天的自己']
-];
 const key = 'life-museum-campus-v1';
 function readPark() {
-  const fallback = {
-    view:'demo',
-    demo:models.map((name,model)=>({name,model,items:[...demoItems[model]]})),
-    personal:[]
-  };
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    if (saved && ['demo','personal'].includes(saved.view) && valid(saved.demo) && valid(saved.personal)) return saved;
+    if (valid(saved?.personal)) return saved.personal;
     const legacy = JSON.parse(localStorage.getItem('lm-garden-v1'));
     if (Array.isArray(legacy?.empty)) {
       const halls = legacy.empty.map((hall,model)=>({...hall,model}));
-      if (valid(halls)) fallback.personal = halls;
+      if (valid(halls)) return halls;
     }
-  } catch { /* Private browsing may disable storage. The map still works in memory. */ }
-  return fallback;
+  } catch { /* Storage can be disabled in private browsing. */ }
+  return [];
 }
 function valid(halls) {
   return Array.isArray(halls) && halls.length<=4 && halls.every(hall=>
     typeof hall?.name==='string' && Number.isInteger(hall.model) && models[hall.model] &&
     Array.isArray(hall.items) && hall.items.every(item=>typeof item==='string'));
 }
-const state = readPark();
-const halls = () => state[state.view];
-const popup = $('popup');
-const content = $('content');
+const halls = readPark();
 let timer;
 function notify(text) {
   clearTimeout(timer);
@@ -712,128 +631,63 @@ function notify(text) {
   timer = setTimeout(()=> $('message').textContent='',3000);
 }
 function save() {
-  try { localStorage.setItem(key,JSON.stringify(state)); }
-  catch { notify('浏览器无法写入本地存储，本次更改仅在当前页面有效'); }
+  try {
+    const saved = JSON.parse(localStorage.getItem(key)) || {};
+    localStorage.setItem(key,JSON.stringify({...saved,view:'personal',personal:halls}));
+  } catch {
+    notify('浏览器无法写入本地存储，本次更改仅在当前页面有效');
+  }
 }
-function showPanel(title,html) {
-  $('heading').textContent=title;
-  content.innerHTML=html;
-  if (!popup.open) popup.showModal();
-  popup.scrollTop=0;
-}
-$('close').onclick=()=>popup.close();
-popup.addEventListener('click',event=>{
-  if (event.target!==popup) return;
-  const box=popup.getBoundingClientRect();
-  if (event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom) popup.close();
-});
-popup.addEventListener('close',()=>{
-  if (!popup.open) document.querySelector('.plot.chosen')?.classList.remove('chosen');
-});
+const entrance = document.querySelector('.entrance');
+entrance.disabled = parent===window;
+entrance.onclick=()=>parent.postMessage({openBooks:true},'*');
 
 function drawMap() {
-  const nodes = models.map((_,index)=>{
-    const hall = halls()[index];
-    const locked = index>halls().length;
-    const label = hall?.name || (locked?'预留馆址':'新建展馆');
-    const button = document.createElement(hall?'div':'button');
+  const nodes = models.map((name,index)=>{
+    const hall = halls[index];
+    const plot = document.createElement('div');
+    plot.className = hall ? 'plot' : 'plot empty';
+    plot.innerHTML = '<div class="pavilion">'+building(hall?.model ?? index)+'</div>';
+    const pavilion = plot.firstElementChild;
     if (hall) {
-      button.setAttribute('role','img');
-      button.tabIndex=0;
+      plot.setAttribute('role','img');
+      plot.setAttribute('aria-label',hall.name);
+      plot.tabIndex=0;
+      if (hall.name.length>5) plot.classList.add('long');
+      const label = document.createElement('span');
+      label.className='name';
+      label.textContent=hall.name;
+      pavilion.append(label);
+    } else if (index===halls.length) {
+      const plus = document.createElement('button');
+      plus.className='build';
+      plus.setAttribute('aria-label','建成第 '+(index+1)+' 馆 · '+name);
+      plus.innerHTML=icon('plus');
+      plus.onclick=()=>build(index);
+      pavilion.append(plus);
     }
-    button.className='plot';
-    if (!hall) button.classList.add('empty');
-    if (locked) button.classList.add('locked');
-    if (label.length>5) button.classList.add('long');
-    button.setAttribute('aria-label',hall ? label : '第 '+number(index)+' 馆 '+label);
-    if (!hall && !locked) button.setAttribute('aria-haspopup','dialog');
-    button.innerHTML='<span class="pavilion">'+(hall?building(hall.model):icon(locked?'lock':'plus'))+
-      '<span class="name"></span></span>';
-    button.querySelector('.name').textContent=label;
-    if (!hall) button.onclick=()=>activate(index);
-    return button;
+    return plot;
   });
   $('plots').replaceChildren(...nodes);
 }
-function activate(index) {
-  if (index>halls().length) {
-    notify('请先建成第 '+number(halls().length)+' 馆');
-    return;
-  }
-  $('plots').children[index].classList.add('chosen');
-  editHall(index);
+// Reuse the recorded landing sound from the Demo, with a lower playback pitch.
+const landing = new Audio("data:audio/wav;base64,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NQAuACkAJAAXAAgA/v/4//T/8P/p/+X/5f/s//L/9//9/wYADgAPAAgABAADAP7/9//x/+7/7v/s//D/9////wUACgARABcAHQAmAC8AOAA8ADwANwAzAC4AKAAjAB0AGQAdACMAIwAhACIAIQAiACYAIwAYAA4ACgAGAPz/7f/f/9L/y//G/7z/rv+l/6D/m/+a/5z/oP+k/6T/pP+m/6r/rf+1/77/zv/f//D/AgASACEALAAxADAALgAvADUAOwBAAEgASwBMAFIAXgBpAHIAeAB8AIEAiACPAJMAmACaAJgAmACdAKUAqgCsAKgAmQCMAIIAdwBqAF4AVABPAEsARAA3ACcAGgAPAAQA+//2/+7/4//d/9z/4//s//j/BAAOABEADAAFAAEA/v8CAAYACwALAA8AFgAbACAAHgAYABYAGAAXABkAHAAaABYADwAHAP//+v/4//j/9f/z//L/8P/r/+f/4P/c/9//5P/l/+L/2//P/73/rP+g/5j/lf+S/5X/nP+k/67/sv+y/67/rv+s/6b/n/+Z/5H/i/+E/3z/ev96/3z/ff98/3r/eP95/37/h/+P/5v/p/+0/77/xv/L/8//0//X/97/5f/p/+n/5P/a/9H/yf+//7f/tv+3/7r/wf/G/8X/wP++/7r/s/+s/6n/q/+t/7H/tv+0/7D/s/+5/8H/zP/W/9//5P/n/+n/7f/0//7/CgAZACcAMwA9AEoAVgBdAGIAYABcAFoAWgBXAE8ASABAADYALwAtADIAOgBAAEAAQQA/AD8APgA4ADQANgA4ADkANwAtAB8AEQAEAPn/8P/o/97/0f/D/7f/rP+e/5P/h/+F/4r/kP+X/5v/oP+o/7P/u//E/9D/1//e/+f/8v/8/wEABgAOABgAIQAiAB4AFgASAA0ACgALAAsACAAHAAgABwAHAAMA/v/6//L/6v/h/9v/2f/Y/9n/1f/R/9L/0f/O/9L/2v/l/+//8//4//7/AwANABgAHwAkACcAIgAYAAsAAQD+/wEABgAHAAoADQAKAAYABQAIAAwAEAARAA0ACAAHAAYABQAIAA4AFAAYACIAMwBBAEYARQBAADoAOQA6ADsANwAwACoAIwAfABwAFwAQAAoABQADAP3/+P/2//T/8//z//T/+v8AAAcADwARABMAFgAaAB8AIgAlACsANQBAAEsAVQBZAF4AYABfAF0AXABdAF4AXwBgAF4AYABkAGoAdgB+AIEAhQCFAIIAfgB4AHEAaQBkAGAAYABfAFoATQA+ADIAJgAdABkAFgAPAAoACAAGAAUA/v/3//H/6v/h/9j/z//K/8n/x//I/9D/2//n//L/+f/7//v//P8AAAgADwAUABwAIwAmACoALQAvADQANQAxAC0AKAAiABcACQD8//H/6f/m/+b/7P/0//j/+////wAAAgAEAAUABgAGAAMAAQD6//H/6//n/+T/4v/g/+D/4v/i/+P/5P/h/9z/1f/Q/9D/0v/V/9j/3f/j/+n/7P/q/+v/8v/+/wsAEwAZACAAKAAsADEANQA4ADsAOgA5ADoAPQBCAEoATwBPAE0ATABSAFgAWwBeAGEAYABdAFkAVQBRAE8ATABEADoANQAxADAAMQAyADMAMwA2ADsAPwBDAEQAQgBCAEQARABEAEAAOQAyACkAHgAUAA0ABwD///T/5v/c/9T/z//S/9r/5P/s//P/+P/1//X/9f/1//n//P///wQABgAEAAAA/f/7//z/+v/4//b/9P/y//D/8v/z//L/9P/4//z/AAADAAAA+P/w/+f/3//Z/9X/1//c/+H/5f/p/+3/7v/u/+//8P/y//j/AQAKABIAFwAYABcAFgAaAB8AIQAkACgAKwAuADQAOgA+AEIARQBJAE4ATABDAD4AOgA1ADAAKAAdABcAFgAVABIAEgAUABUAFAARAA8ADgAKAAMA+v/x/+7/8f/3////CwAWACEALAAzADgAPwBFAEkATwBUAFUAUwBTAFUAVwBZAF0AXQBYAFAARgA5AC4AJwAgABoAFQARAA0ADgARABIAEgAQAA0ACgAIAAMA/P/2//X/8//x//T/+P/7//z//P/8//z/+f/1//P/8v/2//3/BAAKAA8AFAAWABcAGQAeACMAIgAbABgAFwAWABcAGAAZAB0AHgAbABoAHQAfABcADgAHAAEA+v/1//L/8f/w/+//8f/z//T/8//t/+T/3P/V/9X/1v/a/9v/2v/c/9//5P/n/+P/1//L/8T/wv/F/8b/xv/C/73/u/++/8T/yv/L/87/0P/Q/9L/1f/U/9T/1v/a/9//4v/j/+D/2v/V/9L/1P/c/+X/6//w//L/9f/9/wIABQAFAAUABwALABUAIgArADAAMgAyADMAMwA1ADgAPABAAD4APAA6ADgANwA5AD0AQABAAEAAPgA6ADgAOQA8ADwAOwA6ADgAOQA8ADoAMwArACcAJAAhAB8AHwAeAB0AHQAcAB0AIAAfACIAJAAoACoAKgAqACwAKgAoACEAGAAOAAQA///6//X/8P/u/+3/6//q/+j/5//o/+v/7P/p/+b/5P/j/+X/5//p/+z/7//v/+3/7f/v//D/7v/r/+b/3f/Z/9j/2P/Y/9r/3//l/+v/8P/2//v/AAAFAAUABgAMABIAGAAcAB8AIwAnACgAKQAsACwALAAxADQANwA6AD0AQABAAEIASgBSAFYAVABPAEkAQAA2AC0AKAAlACIAHwAcABsAGQAXABkAGAAWABQAEwASABAADQAJAAYAAgD///z/+//7//z/+//6//f/9v/4//v/AAAFAA0AEwAWABoAIQApADIAOAA9AD4AOwA5ADcAOgBAAEQAQgBCAEMAQQA9ADcAMAAtAC0ALwAzADMAMwAxACwAJQAcABQADgAHAAEA+v/0/+//6v/o/+f/5v/q//H/9//8//z/+f/2//T/8//0//j//f8EAAoADAANABIAFwAcACAAIgAiACEAHwAgACEAIwAgAB0AGAASAAkAAgD6//D/6P/k/+X/6v/r/+r/6v/p/+b/4//h/+D/4f/i/+X/5//n/+f/5//l/+P/4//l/+r/7f/s/+v/6v/q/+3/9f///wkAEQAWABsAHAAdABwAGAAWABcAGQAcABsAFwASAA4ACQAIAAkADQARABcAHQAiACcAJwAmACcAKQAuADEAMgA0ADYAOwBAAEQARwBNAFAATwBPAFAAUgBVAFYAVABRAEoARABCAEAAPgA5ADIAKQAhABoAFQAOAAYA/v/7//z//f////7////9//z//P/7//j/9P/y//H/8v/2//j//v8GABAAHAAlAC0AMwA4AD4ARgBKAEoARwBDAD8AOgAzAC0AKgApACcAJAAjACEAJAAnACcAIgAfABwAGAAUABEADwALAAUA/v/w/+P/2f/T/9D/0P/T/9T/1f/V/9L/0f/P/8z/yf/N/87/zv/Q/9L/1v/d/+P/6f/t//L/9//5//v//v8DAAkAEAAXACAAKgAzADgAOQA3ADEAKgAjACAAHQAdAB0AHwAhACMAIwAmACoALQAtACsAKQAnACUAJQAkACIAIAAfABwAGQAWABIADAAHAAIA+//3//P/7f/k/97/2//Z/9n/1v/P/8v/yv/L/8z/z//S/9X/3f/n/+3/8f/z//b/9//4//v/AAACAAQACAAMABAAEwAUABYAGgAfACEAIwAmACkALgAwADYAPQA/ADwAOgA2ADEALgAsACoAJQAiACAAHQAYABQADwAKAAYAAwD///v/+P/y/+v/4//d/9j/0v/P/8//z//P/9H/1//e/+X/6//u//H/9//8/wEABAAIAAoADQASABMAEwASABIAEQAPAAwADAAOAA8ADgAOAA4ADQAOAA0ACgAKAAkACAABAPj/7//p/+f/5//m/+L/3P/Y/9P/z//M/8f/wv++/7z/u/+7/73/wP/C/8T/xv/I/8z/0v/Z/93/4v/n/+r/7//x//P/9v/3//X/8//y//P/8//0//X/9v/1//X/9f/1//f/+f/9////AgAIABAAFgAeACMAJQAlACUAJAAiAB0AFgASAAwABQAAAP3//f///wEABgAJAAgABgADAAEAAQADAAUACQALAA0AEQASABMAEgAUABUAGAAdACAAIwAkACYAKAAlACQAJQAmACYAJAAhABwAFwASABAADQAKAAcABQABAP7/+f/3//L/7v/q/+r/6f/p/+n/5v/h/9z/2v/a/9v/3P/f/+D/4f/j/+b/6f/s/+3/8f/0//f/+v/9/wMACQAMAA4ADwAOAA8AEQASABQAFgAYABgAGQAdACAAIQAhACMAJQAnACoALQAxADIAMAAtACsAKQAlACMAIAAaABgAFgATABAADQAMAAoADQAOAAsABwAEAAEA+//2//L/7v/s/+3/7P/q/+n/6f/p/+z/8P/0//f/9//4//r/+f/5//r//f8CAAYACQAMAA4AEAASABEAEQARABMAFAAWABkAHQAeAB8AIwAoACwALwAxADUAOAA5ADgANgA0ADIALgAtAC4ALwAuACwAKAAhAB0AGgAXABQAEQANAAwACAABAPr/9P/v/+v/6//q/+v/7v/v//D/7//v//H/8//y//P/8v/v/+7/7//v//D/9P/4//v//v8CAAUACgALAAsACwAKAAoADAAOABAAEQATABIAEgASABMAFgAXABgAGQAbABsAGQAVABEADgAMAAoACAAIAAcABAADAAEAAAD9//n/9f/y//D/7//u/+3/7f/v//H/8//1//f/+P/7//3///8BAAQACAAKAAsADQAOABAAFQAZABsAHAAdABwAGgAYABUAEwATABIAEgARAA8ADwAOAA8AEQATABQAFgAXABcAGAAYABcAFQAUABQAFAAVABQAEwAUABQAFQAWABcAFgAWABUAEwASABEADwALAAgABAD///z/+v/6//n/+f/3//T/8//z//L/8v/w/+//8P/y//X/9v/2//P/8f/u/+3/7f/v//L/9P/3//v///8CAAMABQAHAAgABwAJAAsACgALAAwADAAOABEAEwATABMAFAAWABQAEgAPAA4ADgAPABAAEgATABUAFQAWABYAFgAWABUAFAAUABQAFAAUABUAFwAZABkAFgASAA8ADAAKAAgABgACAAEAAQAAAAAAAAAAAAEAAQABAAEAAgACAAEAAQD///3//P/7//f/9f/2//b/9v/2//f/9//4//n//f8AAAMABQAGAAYABgAIAAsADgASABQAFgAZABkAGgAaABsAHAAdAB4AHgAdAB0AHAAbABkAFwAUAA8ADgANAAwACwAJAAcABgAGAAgACAAIAAkACAAHAAYABQACAAEAAAAAAAAAAAABAAMABQAHAAgACQAKAAoACgAKAAoACwANAA8AEQATABIAEAAPAA4ADQANAAwADAAMAAoACQAJAAoADAAMAAwADAALAAsACgAJAAgABwAGAAYABQAEAAMAAgABAAAAAAAAAP//AAD///3//f/9//3//f//////AAACAAMABAAFAAYABgAGAAUABQAFAAUABwAIAAkACgAMAA4AEAASABMAFAAVABgAGQAaABoAGgAaABgAFwAWABUAFQAVABQAFAAUABQAEwASABEADwAOAA4ADQANAAwACgAIAAUAAwABAP////////7//f/9//r/9//2//X/9P/0//T/9P/2//b/+P/5//r/+f/4//j/+P/5//r/+//7//z//f/+/wAAAgAEAAYACQAMAA8AEQASABQAFQAXABkAGwAcAB0AHgAeAB8AHwAfAB8AHgAdABwAHAAZABcAFgAUABEADwAOAAwACwALAAkACAAGAAQAAwACAAIAAQABAAAA/////////v/9//z/+//6//r/+f/4//j/9//3//f/+P/5//v//P/+////AQACAAQABQAGAAYABwAHAAcABwAIAAkACQAKAAoACQAJAAkACQAJAAkACAAIAAcABgAGAAcACAAIAAgABwAGAAYABgAGAAYABwAHAAcABwAHAAYABQAFAAQABAADAAIAAgACAAIAAgAEAAUABgAHAAgACAAJAAkACQAKAAsADAAMAAsACwAKAAoACQAJAAgACAAIAAgABwAHAAYABgAFAAQABAAFAAUABQAFAAUABQAFAAUABgAGAAYABgAGAAYABgAFAAQAAwACAAIAAQABAAEAAQACAAMAAwADAAMAAwACAAMAAwADAAMAAwADAAIAAQABAAEAAQABAAEAAQABAAEAAQACAAIAAwADAAQABAAFAAYABgAGAAcABwAHAAYABgAGAAUABQAGAAYABgAGAAYABgAGAAYABgAGAAYABQAFAAQABAAEAAUABgAGAAcABwAHAAgACAAIAAgABwAHAAYABgAGAAYABgAHAAcABgAHAAYABgAFAAUABQAEAAMAAwADAAIAAgABAAEAAAAAAAAAAAABAAEAAQABAAIAAgACAAIAAgACAAIAAgACAAEAAQAAAAAAAAAAAP//////////////////AAAAAAEAAQABAAEAAQABAAEAAQACAAIAAQABAAEAAgACAAMAAwADAAMAAgACAAEAAQABAAEAAQACAAIAAwAEAAUABQAFAAUABQAFAAUABQAFAAQABAAEAAMAAwADAAIAAgACAAIAAgACAAIAAgABAAEAAgACAAIAAgACAAIAAgACAAIAAgABAAEAAQABAAEAAQABAAEAAQACAAIAAgACAAMAAgACAAEAAQACAAIAAwADAAMABAAEAAQABAAEAAMAAwADAAIAAgABAAEAAQAAAAAAAAAAAAAAAAAAAAAA///////////+////////////////////////////AAAAAAAAAQABAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAEAAQABAAEAAQABAAEAAQABAAEAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAAAAAAAAAABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==");
+landing.preservesPitch=false;
+landing.playbackRate=.55;
+function playBuildSound() {
+  landing.currentTime=0;
+  landing.play().catch(()=>{});
 }
-function overview() {
-  const demo=state.view==='demo';
-  const count=halls().reduce((sum,hall)=>sum+hall.items.length,0);
-  const switchLabel=demo?(state.personal.length?'进入我的园区':'从空地开始建馆'):'查看四馆示例';
-  showPanel('园区总览','<p id="summary">'+(demo?'示例园区':'我的园区')+' · '+halls().length+' 座展馆 · '+count+' 件藏品</p>'+
-    '<div id="directory"></div>'+(parent!==window?'<button class="wide primary" id="books">管理档案册</button>':'')+
-    '<button class="wide primary" id="switchPark">'+switchLabel+'</button>');
-  models.forEach((_,index)=>{
-    const hall=halls()[index];
-    const locked=index>halls().length;
-    const row=document.createElement(hall?'div':'button');
-    row.className='line';
-    row.innerHTML='<span class="number">'+number(index)+'</span>'+(hall?building(hall.model):icon(locked?'lock':'plus'))+
-      '<b></b>'+(hall?'<small>'+hall.items.length+' 件</small>':icon('chevron'));
-    row.querySelector('b').textContent=hall?.name||(locked?'预留馆址':'新建展馆');
-    if (!hall) {
-      row.disabled=locked;
-      row.onclick=()=>activate(index);
-    }
-    $('directory').append(row);
-  });
-  if ($('books')) $('books').onclick=()=>{
-    popup.close();
-    parent.postMessage({openBooks:true},'*');
-  };
-  $('switchPark').onclick=()=>{
-    state.view=demo?'personal':'demo';
-    save();
-    popup.close();
-    drawMap();
-    window.scrollTo(0,0);
-    if (halls().length===0) $('plots').children[0].scrollIntoView({block:'nearest'});
-  };
-}
-$('overview').onclick=overview;
-
-function editHall(index) {
-  const hall=halls()[index];
-  const options=models.map((name,k)=>
-    '<label class="appearance"><input type="radio" name="model" value="'+k+'" '+((hall?.model??index)===k?'checked':'')+'>'+
-    building(k)+name+'</label>').join('');
-  showPanel((hall?'编辑':'新建')+'第 '+number(index)+' 馆',
-    '<form><fieldset><legend>建筑外观</legend><div class="options">'+options+'</div></fieldset>'+
-    '<label class="field">馆名<input id="name" maxlength="8" autocomplete="off" placeholder="输入馆名，最多 8 个字" required></label>'+
-    '<p class="error" role="alert"></p><button class="wide primary">'+(hall?'保存':'建成展馆')+'</button></form>');
-  const form=content.querySelector('form');
-  const name=$('name');
-  name.value=hall?.name||'';
-  name.oninput=()=>form.querySelector('.error').textContent='';
-  form.onsubmit=event=>{
-    event.preventDefault();
-    const value=name.value.trim();
-    if (!value || halls().some((other,i)=>i!==index && other.name===value)) {
-      form.querySelector('.error').textContent=value?'馆名已存在，请换一个名字':'请填写馆名';
-      name.focus();
-      return;
-    }
-    const model=Number(form.elements.model.value);
-    halls()[index]={...hall,name:value,model,items:hall?.items||[]};
-    save();
-    popup.close();
-    drawMap();
-    if (!hall) {
-      const created=$('plots').children[index];
-      created.focus({preventScroll:true});
-      created.scrollIntoView({block:'nearest'});
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        created.animate([{opacity:.4,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'});
-      }
-    }
-  };
+function build(index) {
+  if (index!==halls.length || index>=models.length) return;
+  const keyboard = document.activeElement?.matches('.build:focus-visible');
+  halls.push({name:models[index],model:index,items:[]});
+  save();
+  drawMap();
+  const built = $('plots').children[index];
+  built.style.animation='built .28s var(--ease)';
+  if (keyboard) (document.querySelector('.build') || built).focus({preventScroll:true});
+  playBuildSound();
 }
 drawMap();
 </script>

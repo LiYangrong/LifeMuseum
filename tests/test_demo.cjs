@@ -100,14 +100,68 @@ async function run() {
     for (const [width, height] of [[390, 844], [1280, 800]]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
       await checkTabs('write')
+      assert.deepEqual(await evaluate(`(() => {
+        const record = document.querySelector('[data-target=write]')
+        return [getComputedStyle(record.querySelector('rect')).fill, getComputedStyle(record.querySelector('path')).stroke]
+      })()`), ['rgb(255, 255, 255)', 'rgb(18, 19, 21)'])
       await click('#type')
       await until(() => evaluate("document.activeElement.matches('.words')"), 'record input focus')
       await checkTabs('write')
       await click('[data-target=manage]')
       await checkTabs('manage')
-      const park = await until(() => frame('manage'), 'campus frame')
+      let park = await until(() => frame('manage'), 'campus frame')
       await until(() => evaluate("document.querySelectorAll('.plot .model').length === 4", park), 'four halls')
       assert.equal(await evaluate("document.querySelectorAll('.pin, .routes circle').length", park), 0)
+      assert.equal(await evaluate("document.querySelector('header, #overview')", park), null)
+      const key = 'life-museum-campus-v1'
+      if (width === 1280) {
+        await evaluate("localStorage.removeItem('" + key + "');location.reload()", park)
+        park = await until(async () => {
+          const current = await frame('manage')
+          if (current && current !== park) return current
+        }, 'fresh campus')
+        await until(() => evaluate("document.querySelectorAll('.empty').length === 4", park), 'empty campus')
+      }
+      const checkPlots = async count => {
+        const plots = await evaluate(`[...document.querySelectorAll('.plot')].map(plot => {
+          const model = plot.querySelector('.model')
+          const plus = plot.querySelector('.build')
+          if (plus) {
+            const a = model.getBoundingClientRect()
+            const b = plus.getBoundingClientRect()
+            if (Math.abs(a.x + a.width/2 - b.x - b.width/2) > 1 ||
+                Math.abs(a.y + a.height/2 - b.y - b.height/2) > 1) throw Error('Off-center plus')
+          }
+          return [model.firstElementChild.getAttribute('href'), getComputedStyle(model).filter !== 'none', !!plus]
+        })`, park)
+        assert.deepEqual(plots, [0, 1, 2, 3].map(i => ['#building-' + i, i >= count, i === count]))
+      }
+      await checkPlots(0)
+      await click('.plot:nth-child(2)', park)
+      await checkPlots(0)
+      for (let i = 0; i < 4; i++) {
+        const point = await evaluate(`(() => {
+          const r = document.querySelector('.build').getBoundingClientRect()
+          return {x:r.x+r.width/2, y:r.y+r.height/2}
+        })()`, park)
+        for (const type of ['mousePressed', 'mouseReleased']) {
+          await send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 })
+        }
+        await checkPlots(i+1)
+        await until(() => evaluate('landing.currentTime > 0 && !landing.paused', park), 'construction sound')
+        assert.equal(await evaluate('landing.playbackRate', park), .55)
+        assert.equal(await evaluate("JSON.parse(localStorage.getItem('" + key + "')).personal.length", park), i+1)
+        if (i === 0) {
+          await evaluate('location.reload()', park)
+          park = await until(async () => {
+            const current = await frame('manage')
+            if (current && current !== park) return current
+          }, 'campus reload')
+          await until(() => evaluate("document.querySelectorAll('.empty').length === 3", park), 'saved first hall')
+          await checkPlots(1)
+        }
+      }
+      await delay(320)
       for (let i = 0; i < 4; i++) {
         const point = await evaluate(`(() => {
           const r = document.querySelectorAll('.plot')[${i}].getBoundingClientRect()
@@ -120,9 +174,8 @@ async function run() {
         }
       }
       await delay(300)
-      assert.ok(await evaluate("!document.querySelector('#park').hidden && !document.querySelector('dialog').open", park))
-      await click('#overview', park)
-      await click('#books', park)
+      assert.ok(await evaluate("!document.querySelector('#park').hidden && !document.querySelector('dialog[open]')", park))
+      await click('.entrance', park)
       await checkTabs('books')
       await click('#booksBack')
       await checkTabs('manage')
