@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafafa">
+<title>LifeMuseum · 园区导览</title>
+<style>
+/* Typography and the two safe edges shared with the outer app. */
+:root {
+  color-scheme:light;
+  --paper:#fafafa;
+  --ink:#1f2124;
+  --dim:#5f6267;
+  --line:#d9dadb;
+  --top:env(safe-area-inset-top,0px);
+  --bar:clamp(62px,8.3svh,78px);
+  --header:calc(var(--bar) + var(--top));
+  --bottom:0px;
+  --sheet:min(100%,clamp(480px,62svh,740px));
+  --ease:cubic-bezier(.22,.72,.28,1);
+  color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  background:var(--paper);
+  -webkit-text-size-adjust:100%;
+  scrollbar-color:#c8c9cc var(--paper);
+}
+*{box-sizing:border-box}
+body,h1,h2,p,fieldset,figure{margin:0}
+button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{appearance:none;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid #52565a;outline-offset:4px}
+::selection{background:#d9dadb;color:#1f2124}
+[hidden]{display:none!important}
+svg{display:block}
+.icons{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round;flex:none}
+header{position:fixed;inset:0 0 auto;height:var(--header);padding-top:var(--top);background:var(--paper);border-bottom:1px solid #e2e3e5;z-index:4}
+.mast{height:100%;width:var(--sheet);margin:auto;display:flex;align-items:center;justify-content:space-between;padding-inline:clamp(20px,5.7vw,34px)}
+.wordmark{font:normal clamp(26px,6.8vw,32px)/1 Georgia,"Times New Roman",serif;letter-spacing:-.032em;-webkit-text-stroke:.3px}
+.text-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:7px;font-size:14px;letter-spacing:.06em;color:#414449}
+.text-action .icon{width:17px;height:17px}
+#overview .icon{width:15px;height:15px;stroke-width:1.65}
+main{padding-top:var(--header);min-height:100svh}
+#park{overflow:hidden;position:relative;isolation:isolate}
+.ground{
+  position:relative;
+  width:var(--sheet);
+  margin:auto;
+  height:clamp(530px,calc(100svh - var(--header) - var(--bottom)),1100px);
+  container-type:inline-size;
+}
+#park{padding-bottom:var(--bottom)}
+.terrain{position:absolute;inset:0 auto auto 50%;width:260%;height:100%;overflow:visible;transform:translateX(-50%);pointer-events:none;z-index:-1}
+.terrain path,.terrain ellipse,.terrain use{vector-effect:non-scaling-stroke}
+#landforms{fill:none;stroke:#b6bac0;stroke-width:.72;stroke-opacity:.38}
+.terrain .slab{fill:#f0f1f2}
+.terrain .rise{fill:#d9dadc;stroke:#c9cdd0;stroke-width:.38;stroke-linejoin:round}
+.terrain .light{fill:#fff}
+.terrain .paving{fill:#f6f1df}
+.terrain .grass{fill:#e9efe4}
+.terrain .edge{fill:none;stroke:#c3c8cb;stroke-width:.8}
+.terrain .joint{fill:none;stroke:#d8dbde;stroke-width:.7}
+.terrain .shade{fill:#505961;fill-opacity:.095}
+.terrain .step{fill:none;stroke:#b7bdc1;stroke-width:.72}
+/* Keep the existing construction targets legible while sites are vacant. */
+.ground:has(.plot:nth-child(1).empty) :is(#cut-court,#entry-garden),
+.ground:has(.plot:nth-child(2).empty) :is(#horizontal-court,#east-terrace),
+.ground:has(.plot:nth-child(3).empty) :is(#ring-court,#ring-garden),
+.ground:has(.plot:nth-child(4).empty) :is(#folded-platforms,#folded-garden){opacity:.32}
+.plot{position:absolute;display:flex;align-items:center;justify-content:center;width:39.5%;height:23%;transform:translate(-50%,-50%)}
+.plot:nth-child(odd){left:25.5%}
+.plot:nth-child(even){left:74.5%}
+.plot:nth-child(1){top:78%}
+.plot:nth-child(2){top:57%}
+.plot:nth-child(3){top:36%}
+.plot:nth-child(4){top:15%}
+.pavilion{
+  width:100%;height:85%;max-height:34cqw;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(7px,1.8cqw,11px);
+  transition:transform .24s var(--ease);
+}
+.model{min-height:0;flex:1;width:100%;overflow:visible}
+.pavilion .model{flex:0 1 auto;aspect-ratio:222/120}
+.number{font:400 clamp(12px,3.1cqw,15px)/1.4 Arial,sans-serif;color:#717479;letter-spacing:.07em;font-variant-numeric:tabular-nums}
+.name{font-size:clamp(14px,3.8cqw,18px);line-height:1.4;font-weight:500;letter-spacing:.085em;overflow-wrap:anywhere;text-wrap:balance}
+.long .name{font-size:clamp(12px,3.1cqw,16px);letter-spacing:.015em}
+.plot:not(.empty){cursor:default}
+.plot:focus-visible .pavilion{transform:scale(1.12)}
+@media(hover:hover){
+  .plot:not(.locked):hover .pavilion{transform:scale(1.12)}
+  .text-action:hover{color:#000}
+}
+.entrance{position:absolute;top:94.1%;left:26.5%;transform:translate(-7.5px,-50%);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;letter-spacing:.12em;color:#505359;min-height:44px}
+.entrance .icon{height:23px;width:15px;stroke-width:1.25}
+.empty .pavilion{width:89%;height:74%;max-height:26cqw;border:1px dashed #9a9da1;color:#383a3f}
+.empty .icon{width:29px;height:29px;stroke-width:1.1}
+.empty .name{font-size:clamp(13px,3.5cqw,17px)}
+.empty.chosen .pavilion{animation:breathe .9s ease-in-out infinite alternate}
+@keyframes breathe{from{border-color:#b4b6b9}to{border-color:#414449}}
+.locked .pavilion{color:#717479;border-color:#d1d2d4}
+.locked .icon{width:20px;height:20px}
+@media(max-width:355px){.name{font-size:13px}.long .name{font-size:12px}}
+@media(min-width:481px) and (max-height:740px){.ground{height:675px}}
+dialog{width:min(92vw,428px);max-height:calc(100dvh - 32px - var(--top) - env(safe-area-inset-bottom,0px));padding:22px 24px 24px;border:0;overflow-y:auto;background:#fff;color:var(--ink);border-radius:18px;box-shadow:0 20px 55px #14171c20}
+dialog::backdrop{background:rgb(27 30 35 / .22)}
+dialog[open]{animation:enter .28s var(--ease)}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+.dialog-head,.line,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dialog-head{margin-bottom:18px}
+.dialog-head h2{font-size:20px;font-weight:550;letter-spacing:.06em}
+#close{width:44px;height:44px;margin:-8px -11px -8px 0;display:grid;place-items:center}
+#summary{color:var(--dim);font-size:14px;margin:-7px 0 14px}
+.line{border-top:1px solid #ececed;width:100%;min-height:62px;text-align:left}
+.line .model{flex:0 0 65px;height:43px}
+.line .icon:first-child{flex:0 0 65px}
+.line b{font-weight:500;flex:1;overflow-wrap:anywhere}
+.line small{color:var(--dim);font-size:13px}
+.line .icon:last-child{width:16px}
+.primary{background:#1f2124;color:white;min-height:46px;padding:11px 20px;border-radius:7px;letter-spacing:.07em}
+.primary:hover{background:#36383b}
+.primary:disabled{background:#e5e5e6;color:#73767a}
+.wide{width:100%;margin-top:20px}
+fieldset{padding:0;border:0;min-width:0}
+legend,.field{font-size:14px;color:#4e5156;display:block}
+legend{padding:0;margin:0 0 10px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.appearance{position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 5px 9px;font-size:13px;letter-spacing:.06em}
+.appearance input{position:absolute;inset:0;margin:0;width:100%;height:100%;appearance:none;border:1px solid #d9dadb;border-radius:8px;cursor:pointer}
+.appearance input:checked{border:1.5px solid var(--ink)}
+.appearance input:checked:after{content:"";position:absolute;top:8px;right:8px;width:6px;height:6px;background:var(--ink);border-radius:50%}
+.appearance .model{flex:none;width:73%;height:clamp(44px,8svh,75px)}
+.field{margin-top:15px}
+.field input,.field textarea,.field select{width:100%;padding:10px 12px;border:1px solid #d9dadb;border-radius:6px;background:white;color:var(--ink);margin-top:6px;font-size:16px}
+.field textarea{resize:vertical;min-height:124px}
+.actions{justify-content:flex-end;margin-top:20px}
+.actions .text-action{padding-inline:8px}
+.error{font-size:14px;color:#45474b;margin-top:8px}
+#message{position:fixed;bottom:calc(var(--bottom) + 14px);left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:14px;padding:10px 16px;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:6}
+#message:empty,.error:empty{display:none}
+html:has(dialog[open]){overflow:hidden}
+@media(max-width:360px){dialog{padding:20px 16px}.line{gap:8px}.line small{font-size:12px}.line b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 3V21M3 12H21"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <filter id="ground-shadow" x="-16%" y="-70%" width="132%" height="250%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="1.9" stdDeviation="1.7" flood-color="#25292e" flood-opacity=".34"/>
+      <feDropShadow dx="1.1" dy="3.6" stdDeviation="4.2" flood-color="#555b62" flood-opacity=".19"/>
+    </filter>
+    <symbol id="building-0" viewBox="0 0 222 120">
+    <defs>
+    <linearGradient id="lmArch1-face" x2="0.7" y2="1">
+    <stop offset="0" stop-color="#fff"/>
+    <stop offset="0.5" stop-color="#fafafa"/>
+    <stop offset="1" stop-color="#d6d7da"/>
+    </linearGradient>
+    <linearGradient id="lmArch1-edge" x2="1" y2="0.25">
+    <stop offset="0" stop-color="#b8b9bc"/>
+    <stop offset="0.5" stop-color="#9c9da0"/>
+    <stop offset="1" stop-color="#7c7d80"/>
+    </linearGradient>
+    <linearGradient id="lmArch1-reveal" x2="0" y2="1">
+    <stop offset="0" stop-color="#68696c"/>
+    <stop offset="1" stop-color="#2c2d30"/>
+    </linearGradient>
+    <linearGradient id="lmArch1-glazing" x2="0" y2="1">
+    <stop offset="0" stop-color="#202124"/>
+    <stop offset="0.5" stop-color="#727376"/>
+    <stop offset="1" stop-color="#bfc0c3"/>
+    </linearGradient>
+    <linearGradient id="lmArch1-canopy" x2="0.2" y2="1">
+    <stop offset="0" stop-color="#fcfdff"/>
+    <stop offset="0.5" stop-color="#c5c6c9"/>
+    <stop offset="1" stop-color="#919295"/>
+    </linearGradient>
+    </defs>
+    <path d="M9 95 64 83 207 91 166 110Z" fill="#7b7c7f" filter="url(#ground-shadow)"/>
+    <path d="M10 94 62 82 206 89 166 107Z" fill="#d9dadd" stroke="none" stroke-width="1"/>
+    <path d="M24 63 133 41 120 100 24 93Z" fill="url(#lmArch1-glazing)" stroke="none" stroke-width="1"/>
+    <path d="M27 65v28M38.333 65.833v28M49.667 66.667v28M61 67.5v28M72.333 68.333v28M83.667 69.167v28M95 70v28" fill="none" stroke="#2f3033" stroke-width="1.65"/>
+    <path d="M25 85 92 89M56 95V79L73 80V97" fill="none" stroke="#2c2d30" stroke-width="1.9"/>
+    <path d="M20 67 137 37 99 75 20 82Z" fill="#2f3033" stroke="none" stroke-width="1"/>
+    <path d="M8 76 111 53 90 69 24 80Z" fill="url(#lmArch1-reveal)" stroke="none" stroke-width="1"/>
+    <path d="M111 53 103 77 77 98 58 96Z" fill="#4a4b4e" stroke="none" stroke-width="1"/>
+    <path d="M71 84 82 74 82 96 71 96Z" fill="#414245" stroke="none" stroke-width="1"/>
+    <path d="M165 8 206 24 206 90 165 107Z" fill="url(#lmArch1-edge)" stroke="#8d8e91" stroke-width="1"/>
+    <path d="M8 39 165 8V107L66 99 111 53 8 76Z" fill="url(#lmArch1-face)" stroke="#b2b3b6" stroke-width="1.15"/>
+    <path d="M10 40 163 10V104" fill="none" stroke="#fff" stroke-width="1.65"/>
+    <path d="M8.5 76 111 53 66 99" fill="none" stroke="#a0a1a4" stroke-width="1.15"/>
+    <path d="M60 29V63M128 16V104M9 58 165 33M166 33 205 43" fill="none" stroke="#c1c2c5" stroke-width="0.58"/>
+    <path d="M128 44 165 39V55L128 58Z" fill="#1d1e21" stroke="none" stroke-width="1"/>
+    <path d="M131 46 162 42V52L131 55Z" fill="url(#lmArch1-glazing)" stroke="none" stroke-width="1"/>
+    <path d="M143 44V55M154 42V54" fill="none" stroke="#1b1c1f" stroke-width="1.75"/>
+    <path d="M165 39 186 44V58L165 55Z" fill="#2a2b2e" stroke="none" stroke-width="1"/>
+    <path d="M167 43 183 46V55L167 52Z" fill="#646568" stroke="none" stroke-width="1"/>
+    <path d="M176 44V54" fill="none" stroke="#2a2b2e" stroke-width="1.4"/>
+    <path d="M15 96 165 108 208 91" fill="none" stroke="#5c5d60" stroke-width="1"/>
+    </symbol>
+<symbol id="building-1" viewBox="0 0 222 120">
+    <defs>
+    <linearGradient id="lmArch2-face" x2="0.7" y2="1">
+    <stop offset="0" stop-color="#fff"/>
+    <stop offset="0.5" stop-color="#fafafa"/>
+    <stop offset="1" stop-color="#d6d7da"/>
+    </linearGradient>
+    <linearGradient id="lmArch2-edge" x2="1" y2="0.25">
+    <stop offset="0" stop-color="#b8b9bc"/>
+    <stop offset="0.5" stop-color="#9c9da0"/>
+    <stop offset="1" stop-color="#7c7d80"/>
+    </linearGradient>
+    <linearGradient id="lmArch2-reveal" x2="0" y2="1">
+    <stop offset="0" stop-color="#68696c"/>
+    <stop offset="1" stop-color="#2c2d30"/>
+    </linearGradient>
+    <linearGradient id="lmArch2-glazing" x2="0" y2="1">
+    <stop offset="0" stop-color="#202124"/>
+    <stop offset="0.5" stop-color="#727376"/>
+    <stop offset="1" stop-color="#bfc0c3"/>
+    </linearGradient>
+    <linearGradient id="lmArch2-canopy" x2="0.2" y2="1">
+    <stop offset="0" stop-color="#fcfdff"/>
+    <stop offset="0.5" stop-color="#c5c6c9"/>
+    <stop offset="1" stop-color="#919295"/>
+    </linearGradient>
+    </defs>
+    <path d="M8 96 56 85 209 92 169 110Z" fill="#737477" filter="url(#ground-shadow)"/>
+    <path d="M8 94 56 83 209 90 169 107Z" fill="#d6d7da" stroke="none" stroke-width="1"/>
+    <path d="M167 10 206 23 206 90 167 105Z" fill="url(#lmArch2-edge)" stroke="#8d8e91" stroke-width="1"/>
+    <path d="M16 21 166 11 166 104 16 94Z" fill="#3c3d40" stroke="none" stroke-width="1"/>
+    <path d="M23 32 158 25 158 102 23 93Z" fill="url(#lmArch2-glazing)" stroke="none" stroke-width="1"/>
+    <path d="M28 32v61M42 31.444v62.444M56 30.889v63.889M70 30.333v65.333M84 29.778v66.778M98 29.222v68.222M112 28.667v69.667M126 28.111v71.111M140 27.556v72.556M154 27v74" fill="none" stroke="#2f3033" stroke-width="1.65"/>
+    <path d="M23 46 156 42M26 81 155 86M27 92 156 101" fill="none" stroke="#393a3d" stroke-width="1.45"/>
+    <path d="M24 58 158 47 158 72 26 79Z" fill="#353639" stroke="none" stroke-width="1"/>
+    <path d="M36 66 41 66V94L36 94Z" fill="#414245" stroke="none" stroke-width="1"/>
+    <path d="M78 74 110 75V100L78 98Z" fill="#2f3033" stroke="none" stroke-width="1"/>
+    <path d="M81 77 93 77V97L81 96ZM96 77 107 78V98L96 97Z" fill="#b8b9bc" stroke="none" stroke-width="1"/>
+    <path d="M12 95V19L167 10V105L150 104V26L25 32V96Z" fill="url(#lmArch2-face)" stroke="#b2b3b6" stroke-width="1.15"/>
+    <path d="M25 32 33 37V96L25 96Z" fill="url(#lmArch2-edge)" stroke="none" stroke-width="1"/>
+    <path d="M25 32 150 26 150 30 33 37Z" fill="url(#lmArch2-reveal)" stroke="none" stroke-width="1"/>
+    <path d="M14 94V21L165 12V103" fill="none" stroke="#fff" stroke-width="1.7"/>
+    <path d="M52 18V30M112 14V28M13 75H24M151 78H167M168 78 205 70" fill="none" stroke="#adaeb1" stroke-width="0.65"/>
+    <path d="M5 55 144 43 151 58 34 73Z" fill="url(#lmArch2-reveal)" stroke="none" stroke-width="1"/>
+    <path d="M5 51 144 39V47L5 58Z" fill="url(#lmArch2-canopy)" stroke="#9a9b9e" stroke-width="1"/>
+    <path d="M144 39 151 49V58L144 47Z" fill="#7e7f82" stroke="none" stroke-width="1"/>
+    <path d="M7 52 142 40" fill="none" stroke="#fff" stroke-width="1.25"/>
+    <path d="M8 95 169 108 209 91" fill="none" stroke="#6b6c6f" stroke-width="1.15"/>
+    </symbol>
+<symbol id="building-2" viewBox="0 0 222 120">
+    <defs>
+    <linearGradient id="lmArch3-face" x2="0.7" y2="1">
+    <stop offset="0" stop-color="#fff"/>
+    <stop offset="0.5" stop-color="#fafafa"/>
+    <stop offset="1" stop-color="#d6d7da"/>
+    </linearGradient>
+    <linearGradient id="lmArch3-edge" x2="1" y2="0.25">
+    <stop offset="0" stop-color="#b8b9bc"/>
+    <stop offset="0.5" stop-color="#9c9da0"/>
+    <stop offset="1" stop-color="#7c7d80"/>
+    </linearGradient>
+    <linearGradient id="lmArch3-reveal" x2="0" y2="1">
+    <stop offset="0" stop-color="#68696c"/>
+    <stop offset="1" stop-color="#2c2d30"/>
+    </linearGradient>
+    <linearGradient id="lmArch3-glazing" x2="0" y2="1">
+    <stop offset="0" stop-color="#202124"/>
+    <stop offset="0.5" stop-color="#727376"/>
+    <stop offset="1" stop-color="#bfc0c3"/>
+    </linearGradient>
+    <linearGradient id="lmArch3-canopy" x2="0.2" y2="1">
+    <stop offset="0" stop-color="#fcfdff"/>
+    <stop offset="0.5" stop-color="#c5c6c9"/>
+    <stop offset="1" stop-color="#919295"/>
+    </linearGradient>
+    </defs>
+    <defs>
+    <linearGradient id="lmArch3-drum" x2="1" y2="0">
+    <stop offset="0" stop-color="#b2b3b6"/>
+    <stop offset="0.167" stop-color="#e6e7ea"/>
+    <stop offset="0.333" stop-color="#fff"/>
+    <stop offset="0.5" stop-color="#f7f8fb"/>
+    <stop offset="0.667" stop-color="#dfe0e3"/>
+    <stop offset="0.833" stop-color="#b0b1b4"/>
+    <stop offset="1" stop-color="#88898c"/>
+    </linearGradient>
+    <linearGradient id="lmArch3-pane" x2="1" y2="0.05">
+    <stop offset="0" stop-color="#303134"/>
+    <stop offset="0.167" stop-color="#3d3e41"/>
+    <stop offset="0.333" stop-color="#5d5e61"/>
+    <stop offset="0.5" stop-color="#949598"/>
+    <stop offset="0.667" stop-color="#515255"/>
+    <stop offset="0.833" stop-color="#292a2d"/>
+    <stop offset="1" stop-color="#202124"/>
+    </linearGradient>
+    </defs>
+    <ellipse cx="111" cy="93" rx="95" ry="22" fill="#7d7e81" filter="url(#ground-shadow)"/>
+    <path d="M16 90 A95 22 0 0 0 206 90v3 A95 22 0 0 1 16 93Z" fill="url(#lmArch3-drum)" stroke="#949598" stroke-width="0.9"/>
+    <ellipse cx="111" cy="90" rx="95" ry="22" fill="#eaebee" stroke="#afb0b3" stroke-width="0.9"/>
+    <path d="M31 57 A80 22 0 0 0 191 57v34 A80 22 0 0 1 31 91Z" fill="url(#lmArch3-pane)" stroke="#3a3b3e" stroke-width="0.85"/>
+    <path d="M31 57v34M32.362 61.042v34M36.402 64.947v34M42.983 68.582v34M51.879 71.821v34M62.789 74.556v34M75.341 76.694v34M89.107 78.16v34M103.619 78.906v34M118.381 78.906v34M132.893 78.16v34M146.659 76.694v34M159.211 74.556v34M170.121 71.821v34M179.017 68.582v34M185.598 64.947v34M189.638 61.042v34M191 57v34" fill="none" stroke="#2f3033" stroke-width="1.05"/>
+    <path d="M31 70 A80 22 0 0 0 191 70" fill="none" stroke="#303134" stroke-width="1.35"/>
+    <path d="M31 71 A80 22 0 0 0 191 71" fill="none" stroke="#a4a5a8" stroke-width="0.45"/>
+    <path d="M88 77 Q111 81 134 77 V111 Q111 115 88 111Z" fill="#323336" stroke="none" stroke-width="1"/>
+    <path d="M91 83 Q111 86 131 83 V110 Q111 113 91 110Z" fill="url(#lmArch3-glazing)" stroke="none" stroke-width="1"/>
+    <path d="M111 85V113 M91 102Q111 105 131 102" fill="none" stroke="#2f3033" stroke-width="1.4"/>
+    <path d="M106 96v6 M116 96v6" fill="none" stroke="#e2e3e6" stroke-width="1"/>
+    <path d="M12 29 A99 22 0 0 0 210 29v30 A99 22 0 0 1 12 59Z" fill="url(#lmArch3-drum)" stroke="#a8a9ac" stroke-width="1.05"/>
+    <path d="M12 56 A99 22 0 0 0 210 56" fill="none" stroke="#9d9ea1" stroke-width="0.6"/>
+    <path d="M12 57 A99 22 0 0 0 210 57" fill="none" stroke="#fbfcff" stroke-width="0.8"/>
+    <ellipse cx="111" cy="29" rx="99" ry="22" fill="#f9fafd" stroke="#adaeb1" stroke-width="1"/>
+    <ellipse cx="111" cy="29" rx="88" ry="18" fill="#edeef1" stroke="#bbbcbf" stroke-width="0.75"/>
+    <ellipse cx="111" cy="29" rx="56" ry="12" fill="#7a7b7e" stroke="#9b9c9f" stroke-width="0.6"/>
+    <ellipse cx="111" cy="30" rx="54" ry="10" fill="#333437" stroke="none" stroke-width="1"/>
+    <ellipse cx="111" cy="30" rx="51" ry="8" fill="url(#lmArch3-glazing)" stroke="none" stroke-width="1"/>
+    <path d="M62 29H160M75 24L75 36 M95 22V38 M111 22V38 M127 22V38 M147 24V36" fill="none" stroke="#313235" stroke-width="1.2"/>
+    <path d="M25 41V69 M61 48V78 M111 51V81 M162 48V78 M195 41V71" fill="none" stroke="#aeafb2" stroke-width="0.6"/>
+    <path d="M12 30 A99 22 0 0 0 210 30" fill="none" stroke="#fff" stroke-width="1.1"/>
+    </symbol>
+<symbol id="building-3" viewBox="0 0 222 120">
+    <defs>
+    <linearGradient id="lmArch4-face" x2="0.7" y2="1">
+    <stop offset="0" stop-color="#fff"/>
+    <stop offset="0.5" stop-color="#fafafa"/>
+    <stop offset="1" stop-color="#d6d7da"/>
+    </linearGradient>
+    <linearGradient id="lmArch4-edge" x2="1" y2="0.25">
+    <stop offset="0" stop-color="#b8b9bc"/>
+    <stop offset="0.5" stop-color="#9c9da0"/>
+    <stop offset="1" stop-color="#7c7d80"/>
+    </linearGradient>
+    <linearGradient id="lmArch4-reveal" x2="0" y2="1">
+    <stop offset="0" stop-color="#68696c"/>
+    <stop offset="1" stop-color="#2c2d30"/>
+    </linearGradient>
+    <linearGradient id="lmArch4-glazing" x2="0" y2="1">
+    <stop offset="0" stop-color="#202124"/>
+    <stop offset="0.5" stop-color="#727376"/>
+    <stop offset="1" stop-color="#bfc0c3"/>
+    </linearGradient>
+    <linearGradient id="lmArch4-canopy" x2="0.2" y2="1">
+    <stop offset="0" stop-color="#fcfdff"/>
+    <stop offset="0.5" stop-color="#c5c6c9"/>
+    <stop offset="1" stop-color="#919295"/>
+    </linearGradient>
+    </defs>
+    <defs>
+    <linearGradient id="lmArch4-slot" x2="1" y2="0.4">
+    <stop offset="0" stop-color="#242528"/>
+    <stop offset="0.333" stop-color="#4e4f52"/>
+    <stop offset="0.667" stop-color="#8e8f92"/>
+    <stop offset="1" stop-color="#333437"/>
+    </linearGradient>
+    </defs>
+    <path d="M9 95 58 84 209 92 166 111Z" fill="#7d7e81" filter="url(#ground-shadow)"/>
+    <path d="M9 93 58 82 209 90 166 108Z" fill="#e3e4e7" stroke="none" stroke-width="1"/>
+    <path d="M23 61 55 55 74 41 114 38 135 22 200 39 200 90 166 105 23 93Z" fill="url(#lmArch4-slot)" stroke="#555659" stroke-width="1"/>
+    <path d="M20 69 165 54 165 107 20 94Z" fill="url(#lmArch4-glazing)" stroke="none" stroke-width="1"/>
+    <path d="M24 70v24M34.462 68.923v25.846M44.923 67.846v27.692M55.385 66.769v29.538M65.846 65.692v31.385M76.308 64.615v33.231M86.769 63.538v35.077M97.231 62.462v36.923M107.692 61.385v38.769M118.154 60.308v40.615M128.615 59.231v42.462M139.077 58.154v44.308M149.538 57.077v46.154M160 56v48" fill="none" stroke="#2f3033" stroke-width="1.65"/>
+    <path d="M21 81L166 82 M20 73L165 66" fill="none" stroke="#323336" stroke-width="1.5"/>
+    <path d="M135 22L177 38L200 44V91L166 107L135 104Z" fill="url(#lmArch4-slot)" stroke="none" stroke-width="1"/>
+    <path d="M178 32l25 6V91L178 103Z" fill="url(#lmArch4-edge)" stroke="#8d8e91" stroke-width="1"/>
+    <path d="M135 4L178 32V103L135 99Z" fill="url(#lmArch4-face)" stroke="#b2b3b6" stroke-width="1.15"/>
+    <path d="M136 6L177 34V101" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M135 80L178 83 M155.64 17.44V101" fill="none" stroke="#bcbdc0" stroke-width="0.58"/>
+    <path d="M114 44L135 22V105L114 103Z" fill="url(#lmArch4-slot)" stroke="none" stroke-width="1"/>
+    <path d="M122 36V104 M130 28V104 M114 65L135 61 M114 80L135 79" fill="none" stroke="#2c2d30" stroke-width="1.2"/>
+    <path d="M114 51l14 6V96.28L114 103Z" fill="url(#lmArch4-edge)" stroke="#8d8e91" stroke-width="1"/>
+    <path d="M74 25L114 51V103L74 99Z" fill="url(#lmArch4-face)" stroke="#b2b3b6" stroke-width="1.15"/>
+    <path d="M75 27L113 53V101" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M74 80L114 83 M93.2 37.48V101" fill="none" stroke="#bcbdc0" stroke-width="0.58"/>
+    <path d="M55 60L74 41V99L55 97Z" fill="url(#lmArch4-slot)" stroke="none" stroke-width="1"/>
+    <path d="M61 54V97 M68 47V98 M55 77H74" fill="none" stroke="#2c2d30" stroke-width="1.1"/>
+    <path d="M55 69l13 6V90.76L55 97Z" fill="url(#lmArch4-edge)" stroke="#8d8e91" stroke-width="1"/>
+    <path d="M15 48L55 69V97L15 93Z" fill="url(#lmArch4-face)" stroke="#b2b3b6" stroke-width="1.15"/>
+    <path d="M16 50L54 71V95" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M15 74L55 77 M34.2 58.08V95" fill="none" stroke="#bcbdc0" stroke-width="0.58"/>
+    <path d="M74 99V80L114 83V103Z" fill="#313235" stroke="none" stroke-width="1"/>
+    <path d="M78 99V84L109 86V102Z" fill="url(#lmArch4-glazing)" stroke="none" stroke-width="1"/>
+    <path d="M93 85V101 M78 92L109 94" fill="none" stroke="#2b2c2f" stroke-width="1.3"/>
+    <path d="M90 93V97 M96 93V97" fill="none" stroke="#e5e6e9" stroke-width="1.05"/>
+    <path d="M10 94L166 109L209 91" fill="none" stroke="#656669" stroke-width="1"/>
+    </symbol>
+
+  </defs>
+</svg>
+<header>
+  <div class="mast">
+    <div class="wordmark" lang="en">LifeMuseum</div>
+    <button class="text-action" id="overview" aria-haspopup="dialog">
+      园区总览
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+    </button>
+  </div>
+</header>
+<main>
+  <section id="park" aria-label="园区导览">
+    <div class="ground">
+      <svg class="terrain" viewBox="-320 0 1040 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <g id="landforms" fill="none"></g>
+        <!-- Ground planes sit behind the paths, with clearings under each model. -->
+        <g id="gardens">
+          <g id="folded-garden">
+            <path class="slab" d="M191 108 231 33 298 44 346 -9 398 29 484 3 469 110 402 101 371 143 315 126 263 141Z"/>
+            <path class="paving" d="M300 52 347 4 398 43 440 30 428 88 376 109Z"/>
+            <path class="grass" d="M217 35 256 -15 316 -1 291 29 253 22Z"/>
+            <path class="slab" d="M-25 44 51 35 126 80 141 152 109 147 91 104Z"/>
+            <path class="grass" d="M-36 58 45 51 111 88 122 129 40 116Z"/>
+          </g>
+          <g id="ring-garden">
+            <path class="slab" d="M-90 321C-90 125 124 121 180 208
+              Q203 256 152 276C91 281 66 275 44 288Q6 328 -51 343Z"/>
+            <path class="grass" d="M-88 299C-109 198 -2 148 48 148
+              C-68 192 -5 301 -62 317Z"/>
+            <path class="grass" d="M-19 265C-19 157 127 121 179 217
+              C120 152 5 192 5 258Q7 329 -78 342Q-17 320 -19 265Z"/>
+            <path class="paving" d="M7 270C-7 186 135 152 174 228Q187 251 167 264
+              C142 204 54 208 31 271Q22 319 -50 333Q8 309 7 270Z"/>
+          </g>
+          <g id="east-terrace">
+            <path class="slab" d="M236 346H521V415H458V433H234L209 412Z"/>
+            <path class="grass" d="M280 199H439V237H280Z"/>
+            <path class="slab" d="M244 223H465V288H275L244 306Z"/>
+            <path class="slab" d="M-156 384H24V371H151V400H213V424H86V437H-145Z"/>
+            <path class="grass" d="M-142 390H94V423H-142Z"/>
+            <path class="grass" d="M369 439H516V468H369Z"/>
+          </g>
+          <g id="entry-garden">
+            <path class="slab" d="M-64 548 32 491 129 505 195 545 142 607 60 626 -35 589Z"/>
+            <path class="paving" d="M-34 544 128 509 195 551 160 625 80 636 -36 589Z"/>
+            <path class="grass" d="M-236 643 -86 585 71 654Q43 715 -75 732L-162 712Z"/>
+            <path class="slab" d="M161 644 244 540 306 568 213 644Z"/>
+            <path class="grass" d="M213 631 314 543 438 574 373 586 267 646Z"/>
+          </g>
+        </g>
+        <defs>
+          <!-- Closed ribbons join at full width. A second white pass opens the intersections. -->
+          <g id="circulation">
+            <path d="M134 -45C132 14 188 54 188 105C188 160 152 175 189 255
+              C218 318 190 352 187 398C184 456 245 473 246 497
+              C246 516 192 510 188 545L179 599 151 621 96 634Q92 644 92 667
+              C92 713 71 737 -49 806L-36 822C94 741 105 725 127 689
+              Q137 675 156 675Q162 675 162 666L167 635C198 612 206 588 212 548
+              C216 526 264 540 265 497C266 460 212 451 213 399
+              C213 345 237 319 209 248C178 174 210 157 212 105
+              C214 48 157 8 151 -45Z"/>
+            <path d="M-530 225C-284 247 -84 94 87 141C177 166 221 202 310 183
+              S519 38 858 168V182C519 52 413 179 314 198S168 178 84 154
+              C-78 109 -282 260 -530 238Z"/>
+            <path d="M-525 337C-290 259 -224 439 -41 363
+              C34 332 83 302 134 334C169 356 172 379 202 389
+              L202 410C165 396 148 360 126 348C82 324 28 354 -37 377
+              C-224 453 -291 272 -525 348Z"/>
+            <path d="M196 392C206 330 287 309 395 286S619 418 916 397V410
+              C618 440 498 280 398 298S245 322 212 406Z"/>
+            <path d="M-454 694C-260 610 -69 413 87 456C146 473 181 488 208 544
+              L191 551C165 502 132 484 82 470C-68 430 -259 629 -454 706Z"/>
+            <path d="M201 534C280 530 292 476 414 517S640 306 912 320V331
+              C632 322 542 580 411 530S284 545 202 556Z"/>
+            <path d="M163 612C195 706 369 675 478 559S735 544 877 592V607
+              C742 563 600 456 489 571S190 728 148 628Z"/>
+            <!-- Short approaches widen at the four building thresholds. -->
+            <path d="M197 92L242 63 260 114 231 132 197 114Z"/>
+            <path d="M197 233Q184 246 161 234L153 268Q184 252 202 266Z"/>
+            <path d="M200 382Q215 392 233 385H485V409H237Q216 409 201 421Z"/>
+            <path d="M210 532L175 519 154 548 196 573Z"/>
+            <!-- West bank loop, secondary access and a widened entry apron. -->
+            <path d="M-470 192C-274 196 -172 105 -102 160Q-45 210 -30 259L-32 288
+              C-86 121 -186 155 -270 183Q-366 208 -470 204Z"/>
+            <path d="M-216 380C-136 320 -36 323 -36 262C-36 157 119 102 193 201
+              L181 222C127 118 -25 162 -25 263C-25 329 -118 327 -197 387Z"/>
+            <path d="M-226 183Q-198 53 -90 50L52 39 125 80 197 51 202 64 130 98 147 168 133 165 117 90 47 51 -89 62Q-181 66 -210 178Z"/>
+            <path d="M272 190Q260 220 258 246L242 344 231 351C238 303 258 235 250 191Z"/>
+            <path d="M-106 492C-10 467 -46 395 31 343L53 339
+              C-31 396 10 469 -103 504Z"/>
+            <path d="M165 622 247 550 271 556 191 638 154 649Z"/>
+          </g>
+        </defs>
+        <g class="routes" fill="#fff" stroke-linejoin="round">
+          <use href="#circulation" stroke="#cfd3d6" stroke-width="1.7"/>
+          <use href="#circulation"/>
+        </g>
+        <!-- Narrow exposed slab faces and risers give every court its own section. -->
+        <g id="courts">
+          <g id="folded-platforms">
+            <path class="shade" d="M212 69 299 43 273 73 236 81 215 78Z"/>
+            <path class="rise" d="M210 64 242 21 304 36 304 41 277 69 210 72Z"/>
+            <path class="light" d="M210 64 242 21 304 36 277 64Z"/>
+            <path class="edge" d="M210 64 242 21 304 36 277 64Z"/>
+            <path class="slab" d="M221 64 247 30 298 42 276 64Z"/>
+            <path class="edge" d="M216 64 245 26 301 39M227 64 250 35 292 46"/>
+            <path class="shade" d="M329 84 386 60 452 78 420 116 385 107 359 142 324 129Z"/>
+            <path class="rise" d="M321 111 358 128 384 95 423 104 472 66V73L423 112 385 102 359 136 322 119Z"/>
+            <path class="light" d="M300 85 381 45 428 65 490 30 472 66 423 104 384 95 358 128 321 111Z"/>
+            <path class="edge" d="M355 58 381 45 428 65 490 30M358 128 384 95 423 104 472 66"/>
+            <path class="slab" d="M349 76 381 53 426 72 449 58 447 79 420 98 381 88 356 118Z"/>
+            <path class="step" d="M354 124 381 90 404 96M351 121 378 86 403 92M349 118 375 82 402 88"/>
+            <path class="light" d="M-174 89 104 121 121 117 126 139 102 144 -182 112Z"/>
+            <path class="rise" d="M-182 112 102 144 126 139 126 143 102 148 -182 117Z"/>
+            <path class="edge" d="M-174 89 104 121 121 117M-182 112 102 144 126 139"/>
+            <path class="step" d="M62 120 105 126 123 122M62 124 104 130 124 126M61 128 104 134 125 130"/>
+            <path class="rise" d="M-10 53 48 46 100 75 100 80 48 51 -10 58Z"/>
+            <path class="light" d="M-10 49 49 42 102 72 100 75 48 46 -10 53Z"/>
+            <path class="edge" d="M-10 49 49 42 102 72"/>
+            <path class="joint" d="M310 44 331 65M321 33 342 54M386 32 374 48"/>
+          </g>
+          <g id="ring-court">
+            <path class="grass" d="M25 262C36 266 40 289 25 308Q5 326 -38 333C1 319 21 293 25 262Z"/>
+            <path class="rise" d="M-28 333Q24 322 36 284L36 290Q23 326 -28 337Z"/>
+            <path class="light" d="M-28 328Q20 318 32 282L36 284Q24 322 -28 333Z"/>
+            <path class="edge" d="M-28 333Q24 322 36 284"/>
+            <path class="rise" d="M-20 284C-30 189 68 135 145 181
+              C80 144 -26 193 -16 284Z"/>
+            <path class="light" d="M-150 359C11 340 8 288 5 255C1 178 129 149 178 227
+              C127 165 15 184 16 253C16 303 3 348 -150 372Z"/>
+            <path class="edge" d="M-150 359C11 340 8 288 5 255C1 178 129 149 178 227
+              M148 202C94 169 15 199 16 253C16 303 3 348 -150 372"/>
+            <path class="step" d="M6 282C15 246 -8 197 78 181M9 283C18 241 -1 201 79 184"/>
+            <path class="joint" d="M74 189 78 197M36 212 45 218"/>
+          </g>
+          <g id="horizontal-court">
+            <!-- Recessed northern court with a landing at the head of the stairs. -->
+            <path class="light" d="M263 213H435V273H337L259 291Z"/>
+            <path class="edge" d="M263 213H435V273H337L259 291V262M263 234V213"/>
+            <path class="rise" d="M276 221H427V265H335L276 277Z"/>
+            <path class="paving" d="M280 228H427V265H335L280 276Z"/>
+            <path class="shade" d="M280 228H427V231H287V274L280 276Z"/>
+            <path class="light" d="M248 234H298V262H245Z"/>
+            <path class="step" d="M276 234V262M280 234V262M284 234V262M288 234V262M292 234V262M296 234V262"/>
+            <path class="edge" d="M260 233H298V263H256"/>
+            <path class="joint" d="M315 231V269M362 231V265"/>
+            <path class="shade" d="M282 207H382V215H282Z"/>
+            <path class="rise" d="M278 205H378V211H278Z"/>
+            <path class="light" d="M278 202H378V205H278Z"/>
+            <path class="edge" d="M278 205V202H378V205"/>
+            <!-- The long west terrace is level with the canopy entrance. -->
+            <path class="shade" d="M-121 410H167V426H-121Z"/>
+            <path class="rise" d="M-121 408H163V423H-121Z"/>
+            <path class="light" d="M-121 406H168L185 399H201V416H-121Z"/>
+            <path class="edge" d="M-121 406H168L184 400M-121 416H188"/>
+            <path class="joint" d="M29 407V416M69 407V416M109 407V416M149 407V416"/>
+            <path class="rise" d="M-57 378H121V387H-57Z"/>
+            <path class="light" d="M-57 372H121V380H-57Z"/>
+            <path class="edge" d="M-57 372H121V380H-57"/>
+            <path class="slab" d="M91 380H132V405H91Z"/>
+            <path class="light" d="M91 387H127V406H91Z"/>
+            <path class="step" d="M91 387H127M91 391H127M91 395H127M91 399H127M91 403H127"/>
+            <path class="light" d="M186 394H444V408H188Z"/>
+            <path class="edge" d="M377 406H448"/>
+            <path class="light" d="M310 328H514V342H310Z"/>
+            <path class="rise" d="M310 342H514V346H310Z"/>
+            <path class="edge" d="M310 342V328H514M310 342H514"/>
+            <path class="light" d="M223 406H465V428H226Z"/>
+            <path class="step" d="M271 421H432M225 425H434M227 429H433"/>
+            <path class="rise" d="M370 437H518V443H370Z"/>
+            <path class="light" d="M370 431H518V437H370Z"/>
+            <path class="edge" d="M518 431H370V437H518"/>
+          </g>
+          <g id="cut-court">
+            <path class="shade" d="M-39 548 43 496 118 507 174 541 77 580 -39 555Z"/>
+            <path class="rise" d="M-45 536 51 488 119 500 170 546 170 550 56 575 -45 543Z"/>
+            <path class="light" d="M-45 536 51 488 119 500 170 546 56 570Z"/>
+            <path class="edge" d="M-45 536 51 488 119 500 170 546"/>
+            <path class="grass" d="M-49 523 49 476 108 491 23 511 -23 546Z"/>
+            <path class="rise" d="M-44 548 19 505 86 488 86 492 21 510 -44 554Z"/>
+            <path class="light" d="M-44 544 18 501 85 484 86 488 19 505 -44 548Z"/>
+            <path class="edge" d="M-44 544 18 501 85 484"/>
+            <path class="joint" d="M-34 589 27 562M182 578 156 562"/>
+            <path class="light" d="M-18 592 74 624 65 642 -20 605Z"/>
+            <path class="step" d="M-18 592 74 624M-18 596 72 628M-18 600 70 632M-18 604 68 636M-18 608 66 640"/>
+            <path class="shade" d="M-38 604 72 651 71 658 -38 611Z"/>
+            <path class="rise" d="M-38 600 70 646 70 653 -38 607Z"/>
+            <path class="light" d="M-38 596 73 643 70 646 -38 600Z"/>
+            <path class="edge" d="M-38 596 73 643 70 646"/>
+            <path class="light" d="M174 634 279 548 309 540 214 623 202 634Z"/>
+            <path class="edge" d="M202 634 309 540M184 626 280 548"/>
+            <path class="shade" d="M208 634 317 544 322 548 216 641Z"/>
+            <path class="rise" d="M208 628 314 539 314 545 208 635Z"/>
+            <path class="light" d="M204 625 310 536 314 539 208 628Z"/>
+            <path class="edge" d="M204 625 310 536 314 539"/>
+            <path class="step" d="M209 605 218 613M213 602 222 610M217 599 225 607M221 596 229 604M225 593 233 601"/>
+          </g>
+        </g>
+      </svg>
+      <div id="plots"></div>
+      <div class="entrance">
+        <svg class="icon" viewBox="0 0 16 26" aria-hidden="true"><path d="M8 18V3m-5 5 5-5 5 5"/><circle cx="8" cy="21" r="3.5"/></svg>
+        入口
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="popup" aria-labelledby="heading">
+  <div class="dialog-head">
+    <h2 id="heading"></h2>
+    <button id="close" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <div id="content"></div>
+</dialog>
+<div id="message" role="status"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const models = ['斜切入口','悬挑雨篷','圆形环廊','折板群峰'];
+const number = i => String(i + 1).padStart(2, '0');
+const icon = id => '<svg class="icon" aria-hidden="true"><use href="#' + id + '"/></svg>';
+function building(i) {
+  return '<svg class="model" viewBox="0 0 222 120" aria-hidden="true"><use href="#building-' + i + '"/></svg>';
+}
+
+function closedCurve(points) {
+  const n = points.length;
+  const f = value => +value.toFixed(2);
+  let d = 'M'+points[0].map(f);
+  points.forEach(([x,y],i)=>{
+    const [px,py] = points[(i+n-1)%n];
+    const [nx,ny] = points[(i+1)%n];
+    const [qx,qy] = points[(i+2)%n];
+    d += 'C'+[x+(nx-px)/6,y+(ny-py)/6,nx-(qx-x)/6,ny-(qy-y)/6,nx,ny].map(f);
+  });
+  return d+'Z';
+}
+// Contours never supply a fill or the boundary of a hardscape.
+function contours(outer,inner,count) {
+  const layer = $('landforms');
+  for(let i=0;i<count;i++) {
+    const position = i/(count-1);
+    const t = position - .055*Math.sin(2*Math.PI*position);
+    const path = document.createElementNS(layer.namespaceURI,'path');
+    path.setAttribute('d',closedCurve(outer.map(([x,y],j)=>[
+      x+(inner[j][0]-x)*t, y+(inner[j][1]-y)*t
+    ])));
+    layer.append(path);
+  }
+}
+
+contours(
+  [[-330,-78],[18,-154],[138,-72],[165,24],[170,109],[143,164],[88,172],[24,189],[-58,205],[-151,169],[-283,161],[-383,80]],
+  [[-135,-35],[-13,-85],[59,-50],[80,-6],[67,39],[41,69],[2,84],[-33,104],[-82,111],[-113,98],[-150,77],[-174,33]],
+  7
+);
+contours(
+  [[176,-115],[371,-195],[666,-97],[801,136],[702,267],[553,262],[476,199],[397,169],[376,88],[286,29],[219,6]],
+  [[352,-95],[451,-101],[602,-66],[705,102],[667,174],[573,173],[506,125],[452,104],[424,57],[377,4],[346,-27]],
+  6
+);
+contours(
+  [[-429,163],[-280,183],[-137,189],[-46,213],[8,252],[43,312],[-11,363],[-150,371],[-310,413],[-416,320]],
+  [[-384,244],[-280,247],[-179,253],[-121,262],[-83,282],[-76,303],[-103,320],[-194,317],[-316,339],[-379,313]],
+  5
+);
+contours(
+  [[402,393],[475,398],[562,365],[659,290],[800,262],[785,461],[608,504],[495,505],[402,462]],
+  [[481,435],[515,425],[598,396],[670,339],[728,320],[708,399],[599,445],[533,455],[468,450]],
+  5
+);
+contours(
+  [[-424,695],[-265,638],[-140,580],[-19,508],[25,538],[33,593],[91,631],[77,709],[-32,826],[-271,855]],
+  [[-327,714],[-231,687],[-136,624],[-83,603],[-64,617],[-62,649],[-53,684],[-68,727],[-152,784],[-290,797]],
+  6
+);
+contours(
+  [[183,653],[219,574],[245,517],[322,507],[410,530],[510,548],[683,525],[785,631],[672,739],[469,747],[339,784],[209,741]],
+  [[225,640],[256,601],[301,566],[339,559],[400,571],[515,595],[630,584],[681,622],[611,678],[455,668],[335,703],[257,686]],
+  7
+);
+
+const demoItems = [
+  ['临出门，外婆往我的口袋里塞了两颗橘子。','窗边的第一盆薄荷','周日的晚饭'],
+  ['车开了半小时，口袋里还是暖的。','到站前的最后一个隧道。'],
+  ['下午三点，老地方见。','一起去看的第一场展览'],
+  ['写给明年春天的自己']
+];
+const key = 'life-museum-campus-v1';
+function readPark() {
+  const fallback = {
+    view:'demo',
+    demo:models.map((name,model)=>({name,model,items:[...demoItems[model]]})),
+    personal:[]
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved && ['demo','personal'].includes(saved.view) && valid(saved.demo) && valid(saved.personal)) return saved;
+    const legacy = JSON.parse(localStorage.getItem('lm-garden-v1'));
+    if (Array.isArray(legacy?.empty)) {
+      const halls = legacy.empty.map((hall,model)=>({...hall,model}));
+      if (valid(halls)) fallback.personal = halls;
+    }
+  } catch { /* Private browsing may disable storage. The map still works in memory. */ }
+  return fallback;
+}
+function valid(halls) {
+  return Array.isArray(halls) && halls.length<=4 && halls.every(hall=>
+    typeof hall?.name==='string' && Number.isInteger(hall.model) && models[hall.model] &&
+    Array.isArray(hall.items) && hall.items.every(item=>typeof item==='string'));
+}
+const state = readPark();
+const halls = () => state[state.view];
+const popup = $('popup');
+const content = $('content');
+let timer;
+function notify(text) {
+  clearTimeout(timer);
+  $('message').textContent = text;
+  timer = setTimeout(()=> $('message').textContent='',3000);
+}
+function save() {
+  try { localStorage.setItem(key,JSON.stringify(state)); }
+  catch { notify('浏览器无法写入本地存储，本次更改仅在当前页面有效'); }
+}
+function showPanel(title,html) {
+  $('heading').textContent=title;
+  content.innerHTML=html;
+  if (!popup.open) popup.showModal();
+  popup.scrollTop=0;
+}
+$('close').onclick=()=>popup.close();
+popup.addEventListener('click',event=>{
+  if (event.target!==popup) return;
+  const box=popup.getBoundingClientRect();
+  if (event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom) popup.close();
+});
+popup.addEventListener('close',()=>{
+  if (!popup.open) document.querySelector('.plot.chosen')?.classList.remove('chosen');
+});
+
+function drawMap() {
+  const nodes = models.map((_,index)=>{
+    const hall = halls()[index];
+    const locked = index>halls().length;
+    const label = hall?.name || (locked?'预留馆址':'新建展馆');
+    const button = document.createElement(hall?'div':'button');
+    if (hall) {
+      button.setAttribute('role','img');
+      button.tabIndex=0;
+    }
+    button.className='plot';
+    if (!hall) button.classList.add('empty');
+    if (locked) button.classList.add('locked');
+    if (label.length>5) button.classList.add('long');
+    button.setAttribute('aria-label',hall ? label : '第 '+number(index)+' 馆 '+label);
+    if (!hall && !locked) button.setAttribute('aria-haspopup','dialog');
+    button.innerHTML='<span class="pavilion">'+(hall?building(hall.model):icon(locked?'lock':'plus'))+
+      '<span class="name"></span></span>';
+    button.querySelector('.name').textContent=label;
+    if (!hall) button.onclick=()=>activate(index);
+    return button;
+  });
+  $('plots').replaceChildren(...nodes);
+}
+function activate(index) {
+  if (index>halls().length) {
+    notify('请先建成第 '+number(halls().length)+' 馆');
+    return;
+  }
+  $('plots').children[index].classList.add('chosen');
+  editHall(index);
+}
+function overview() {
+  const demo=state.view==='demo';
+  const count=halls().reduce((sum,hall)=>sum+hall.items.length,0);
+  const switchLabel=demo?(state.personal.length?'进入我的园区':'从空地开始建馆'):'查看四馆示例';
+  showPanel('园区总览','<p id="summary">'+(demo?'示例园区':'我的园区')+' · '+halls().length+' 座展馆 · '+count+' 件藏品</p>'+
+    '<div id="directory"></div>'+(parent!==window?'<button class="wide primary" id="books">管理档案册</button>':'')+
+    '<button class="wide primary" id="switchPark">'+switchLabel+'</button>');
+  models.forEach((_,index)=>{
+    const hall=halls()[index];
+    const locked=index>halls().length;
+    const row=document.createElement(hall?'div':'button');
+    row.className='line';
+    row.innerHTML='<span class="number">'+number(index)+'</span>'+(hall?building(hall.model):icon(locked?'lock':'plus'))+
+      '<b></b>'+(hall?'<small>'+hall.items.length+' 件</small>':icon('chevron'));
+    row.querySelector('b').textContent=hall?.name||(locked?'预留馆址':'新建展馆');
+    if (!hall) {
+      row.disabled=locked;
+      row.onclick=()=>activate(index);
+    }
+    $('directory').append(row);
+  });
+  if ($('books')) $('books').onclick=()=>{
+    popup.close();
+    parent.postMessage({openBooks:true},'*');
+  };
+  $('switchPark').onclick=()=>{
+    state.view=demo?'personal':'demo';
+    save();
+    popup.close();
+    drawMap();
+    window.scrollTo(0,0);
+    if (halls().length===0) $('plots').children[0].scrollIntoView({block:'nearest'});
+  };
+}
+$('overview').onclick=overview;
+
+function editHall(index) {
+  const hall=halls()[index];
+  const options=models.map((name,k)=>
+    '<label class="appearance"><input type="radio" name="model" value="'+k+'" '+((hall?.model??index)===k?'checked':'')+'>'+
+    building(k)+name+'</label>').join('');
+  showPanel((hall?'编辑':'新建')+'第 '+number(index)+' 馆',
+    '<form><fieldset><legend>建筑外观</legend><div class="options">'+options+'</div></fieldset>'+
+    '<label class="field">馆名<input id="name" maxlength="8" autocomplete="off" placeholder="输入馆名，最多 8 个字" required></label>'+
+    '<p class="error" role="alert"></p><button class="wide primary">'+(hall?'保存':'建成展馆')+'</button></form>');
+  const form=content.querySelector('form');
+  const name=$('name');
+  name.value=hall?.name||'';
+  name.oninput=()=>form.querySelector('.error').textContent='';
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const value=name.value.trim();
+    if (!value || halls().some((other,i)=>i!==index && other.name===value)) {
+      form.querySelector('.error').textContent=value?'馆名已存在，请换一个名字':'请填写馆名';
+      name.focus();
+      return;
+    }
+    const model=Number(form.elements.model.value);
+    halls()[index]={...hall,name:value,model,items:hall?.items||[]};
+    save();
+    popup.close();
+    drawMap();
+    if (!hall) {
+      const created=$('plots').children[index];
+      created.focus({preventScroll:true});
+      created.scrollIntoView({block:'nearest'});
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        created.animate([{opacity:.4,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'});
+      }
+    }
+  };
+}
+drawMap();
+</script>
+</body>
+</html>
