@@ -110,9 +110,12 @@ async function run() {
           const foil = document.querySelector('#frame .filmFront')
           if (!foil || +getComputedStyle(foil).opacity < .99) return null
           const card = document.querySelector('#folio').getBoundingClientRect()
-          return {top:card.top, bottom:card.bottom, mouth:foil.getBoundingClientRect().top}
+          const sleeve = foil.getBoundingClientRect()
+          return {top:card.top, bottom:card.bottom, mouth:sleeve.top, center:(sleeve.y+sleeve.height/2)/innerHeight}
         })()`
         const start = await until(() => evaluate(positions), 'open sleeve')
+        assert.ok(start.center >= .48 && start.center <= .55, 'Sleeve centered on screen')
+        assert.ok(start.top >= 0, 'Card remains visible above the opening')
         assert.ok(start.bottom < start.mouth + 6, 'Card starts above the sleeve')
         const middle = await until(async () => {
           const point = await evaluate(positions)
@@ -126,18 +129,25 @@ async function run() {
         const rect = slot.getBoundingClientRect()
         const buttons = [...document.querySelectorAll('#halls .hall')]
         const skip = document.querySelector('#' + (stage === 'first' ? 'later' : 'skip'))
+        const shelf = document.querySelector('#' + stage + ' .shelfBoard')
+        const foot = document.querySelector(stage === 'first' ? '#firstBottom' : '#archive .foot')
         return {
           shapes:buttons.map(b=>b.querySelector('use').getAttribute('href')),
           visible:rect.top>=0 && rect.top<innerHeight*.15 && rect.right>innerWidth*.85 && rect.right<=innerWidth,
           clear:buttons.every(b=>b.getBoundingClientRect().right<rect.left),
           stamped:!!slot.querySelector('.inkPrint'),
           text:skip.textContent,
-          button:parseFloat(getComputedStyle(skip).borderRadius)>0
+          button:parseFloat(getComputedStyle(skip).borderRadius)>0 && getComputedStyle(skip).backgroundColor==='rgb(0, 0, 0)',
+          plainFooter:getComputedStyle(foot).backgroundColor==='rgba(0, 0, 0, 0)' && !document.querySelector('#audioSwitch') && !document.querySelector('#tabs').offsetHeight,
+          board:!buttons.length || (getComputedStyle(shelf,'::before').content!=='none' && getComputedStyle(shelf,'::after').borderRightWidth!=='0px'),
+          hint:stage==='first' || foot.querySelector('.prompt').textContent==='拖动卡片或轻点档案册入藏',
+          sculpture:!!document.querySelector('#case .victory')
         }
       })()`)
       assert.deepEqual(layout, {
         shapes:Array.from({length:count},(_,i)=>'#building-'+i),
-        visible:true, clear:true, stamped:true, text:'暂不入藏', button:true
+        visible:true, clear:true, stamped:true, text:'暂不入藏', button:true,
+        plainFooter:true, board:true, hint:true, sculpture:false
       })
     }
     for (const [width, height] of [[390, 844], [1280, 800]]) {
@@ -270,6 +280,11 @@ async function run() {
         await checkTabs('write')
       }
       await stamp(4, 'archive')
+      await until(() => evaluate("!document.querySelector('#case').classList.contains('arriving')"), 'books settled')
+      assert.ok(await evaluate(`[...document.querySelectorAll('#case .album')].every(button => {
+        const rect = button.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(rect.x+rect.width/2, rect.y+rect.height/2))
+      })`))
       await click('#skip')
       await checkTabs('write')
       console.log('PASS', width, height)
