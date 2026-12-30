@@ -258,6 +258,9 @@ const Campus = (() => {
       typeof hall?.name==='string' && Number.isInteger(hall.model) && models[hall.model] &&
       Array.isArray(hall.items) && hall.items.every(item=>typeof item==='string'));
   }
+  // Model numbers are permanent plot and shelf IDs, even with vacant plots between halls.
   const halls = readPark();
-  return {key,models,building,valid,halls};
+  const at=model=>halls.find(hall=>hall.model===model);
+  const next=()=>models.findIndex((_,index)=>!at(index));
+  return {key,models,building,valid,halls,at,next};
 })();

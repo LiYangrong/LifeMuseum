@@ -16,6 +16,7 @@ function albumMessage(text){
 function makePages(){
   track.replaceChildren();
   pages=[];
+  track.style.setProperty('--shell-color',tones[colorOf(book)]);
   const count=cards.length+1;
   for(let i=0;i<count;i++){
     const c=cards[i],leaf=document.createElement('article');
@@ -23,13 +24,28 @@ function makePages(){
     leaf.dataset.idx=i;
     if(c){
       leaf.innerHTML='<div class="turn"><div class="side front"><button class="face"><span class="picture"></span></button><button class="caption"><strong></strong><time></time></button><span class="seal">藏</span></div><div class="side back"><button class="face"><strong></strong><span class="memo"></span></button><button class="caption"><span></span><time></time></button><span class="seal">藏</span></div></div><button class="pickCard" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></button>';
-      paintCover(leaf.querySelector('.picture'),c.cover);
+      const picture=leaf.querySelector('.picture');
+      if(c.record&&!c.record.photos.length&&c.record.print==null){
+        leaf.classList.add('written');
+        picture.textContent=c.record.text||c.title;
+        const day=new Date(c.record.created);
+        leaf.querySelector('.front time').textContent=(day.getMonth()+1)+' 月 '+day.getDate()+' 日　星期'+'日一二三四五六'[day.getDay()];
+      }else paintCover(picture,c.cover);
+      if(i===0||i===cards.length-1){
+        const edge=document.createElement('i');
+        edge.className='caseEdge'+(i===0?' firstEdge':'')+(i===cards.length-1?' lastEdge':'');
+        edge.setAttribute('aria-hidden','true');
+        leaf.append(edge);
+      }
+      const sleeve=document.createElement('div');
+      sleeve.className='pocket';
+      sleeve.setAttribute('aria-hidden','true');
+      leaf.append(sleeve);
       leaf.querySelectorAll('strong').forEach(el=>el.textContent=c.title);
-      leaf.querySelectorAll('time').forEach(el=>el.textContent=c.date);
+      leaf.querySelectorAll('time').forEach(el=>{if(!el.textContent)el.textContent=c.date});
       leaf.querySelector('.memo').textContent=c.note||'暂无备注';
       leaf.querySelector('.back .caption span').textContent=book.name;
-      leaf.querySelectorAll('.caption').forEach(el=>el.title='编辑标题、备注与封面');
-      leaf.querySelectorAll('.face').forEach(el=>el.setAttribute('aria-label',c.title+'，点击翻面'));
+      leaf.querySelectorAll('.face').forEach(el=>el.setAttribute('aria-label',c.title+(parent===window?'，点击翻面':'，取出卡片')));
       leaf.querySelector('.back').inert=true;
       leaf.querySelector('.pickCard').setAttribute('aria-label','选择「'+c.title+'」');
     }else{
@@ -128,6 +144,7 @@ function goPage(index,smooth=true){
   });
 }
 function fitPages(){
+  if(!strip.clientWidth||!strip.clientHeight||withdrawn)return;
   pw=Math.round(Math.min(strip.clientWidth*.774,strip.clientHeight*.595,365));
   ph=Math.round(pw*1.51);
   pitch=pw*Math.cos(Math.PI/18)-.45;
@@ -233,7 +250,7 @@ async function openAlbum(id){
 }
 let wantsClose=false;
 async function closeAlbum(){
-  if(!album.open||cardEditor.open||sending)return;
+  if(!album.open||cardEditor.open||sending||withdrawn)return;
   if(busy){wantsClose=true;return}
   busy=true;wantsClose=false;
   clearTimeout(swipe?.timer);swipe=null;
@@ -260,7 +277,8 @@ album.onkeydown=e=>{
 strip.oncontextmenu=e=>e.preventDefault();
 strip.onpointerdown=e=>{
   if(busy||swipe||e.button!==0)return;
-  const button=e.target.closest('button'),leaf=e.target.closest('.fold');
+  const leaf=e.target.closest('.fold');
+  const button=e.target.closest('button')||leaf?.querySelector('.front .face');
   const i=leaf?Number(leaf.dataset.idx):-1;
   const currentX=new DOMMatrix(getComputedStyle(track).transform).m41;
   locate(currentX);
@@ -284,9 +302,58 @@ strip.onpointermove=e=>{
   const bounded=clamp(x,positionFor(pages.length-1),origin);
   locate(bounded+Math.tanh((x-bounded)/130)*32);
 };
+// Move the spread into the lower half so the card can fully clear its sleeve.
+let withdrawn=null;
+async function takeOut(i){
+  if(withdrawn||busy||!cards[i])return;
+  busy=true;
+  const leaf=pages[i],paper=leaf.querySelector('.turn');
+  const r=paper.getBoundingClientRect(),base=strip.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const scale=Math.min(.92,innerHeight*.402/r.height);
+  const dx=innerWidth/2-cx,dy=innerHeight/2+scale*r.height*.55-cy;
+  strip.style.transformOrigin=(cx-base.left)+'px '+(cy-base.top)+'px';
+  const down='translate('+dx+'px,'+dy+'px) scale('+scale+')';
+  const out='translateY(-111%) rotate(-1deg)';
+  const motions=[];
+  withdrawn={i,leaf,motions};
+  leaf.classList.add('withdrawing');
+  album.inert=true;
+  if(!reduced.matches){
+    motions.push(strip.animate([{transform:'none'},{transform:down}],
+      {duration:470,easing:'cubic-bezier(.24,.76,.28,1)',fill:'both'}));
+    motions.push(paper.animate([{transform:'none'},{transform:'translateY(-7%)',offset:.15},
+      {transform:'translateY(-103%) rotate(-1.7deg)',offset:.9},{transform:out}],
+      {delay:255,duration:670,easing:'cubic-bezier(.35,.12,.23,1)',fill:'both'}));
+    await Promise.all(motions.map(m=>m.finished));
+  }
+  const {left,top,width,height}=paper.getBoundingClientRect();
+  parent.postMessage({takeCard:{index:i,bookId:key,card:cards[i],rect:{left,top,width,height}}},'*');
+}
+window.addEventListener('message',event=>{
+  if(event.source!==parent||!withdrawn)return;
+  if(event.data?.cardVisible){
+    withdrawn.leaf.classList.add('withdrawn');
+    return;
+  }
+  if(!event.data?.returnCard)return;
+  const {leaf,i,motions}=withdrawn;
+  motions.forEach(m=>m.cancel());
+  leaf.classList.remove('withdrawn','withdrawing');
+  album.inert=false;
+  withdrawn=null;
+  if(event.data.updated){
+    cards[i]=event.data.updated;
+    makePages();
+  }
+  busy=false;
+  fitPages();
+  pages[i].querySelector('.face').focus({preventScroll:true});
+});
 function activate(button,i){
   if(busy||!button||button.disabled)return;
   if(selecting||button.classList.contains('pickCard'))toggleCard(i);
+  else if(cards[i]&&parent!==window)takeOut(i);
   else if(button.classList.contains('caption')||!cards[i])editCard(i);
   else{
     const leaf=pages[i],turned=leaf.classList.toggle('turned');
@@ -367,7 +434,7 @@ $('cardForm').onsubmit=async e=>{
   const title=$('cardTitle').value.trim();
   if(!title){$('cardTitle').setCustomValidity('请输入标题');return $('cardTitle').reportValidity()}
   const next=cards.slice();
-  next[editing]={...cards[editing],title,cover:draftCover,note:$('cardNote').value.trim(),date:cards[editing]?.date||new Date().toLocaleDateString('sv-SE').replaceAll('-',' / ')};
+  next[editing]={recordId:crypto.randomUUID(),...cards[editing],title,cover:draftCover,note:$('cardNote').value.trim(),date:cards[editing]?.date||new Date().toLocaleDateString('sv-SE').replaceAll('-',' / ')};
   $('saveCard').disabled=true;
   try{
     await collectionDB.save(key,next);

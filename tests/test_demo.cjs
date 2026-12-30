@@ -39,7 +39,13 @@ async function run() {
   function send(method, params = {}) {
     const id = ++sequence
     socket.send(JSON.stringify({ id, method, params }))
-    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }))
+    return new Promise((resolve, reject) => {
+      const timeout=setTimeout(()=>{
+        pending.delete(id)
+        reject(new Error('Browser timeout in '+method+' '+(params.expression||'').slice(0,90)))
+      },15000)
+      pending.set(id, { resolve, reject, timeout })
+    })
   }
   async function evaluate(expression, contextId) {
     const result = await send('Runtime.evaluate', { expression, contextId, returnByValue: true })
@@ -56,6 +62,7 @@ async function run() {
       const { id, method, params, result, error } = JSON.parse(event.data)
       if (pending.has(id)) {
         const request = pending.get(id)
+        clearTimeout(request.timeout)
         pending.delete(id)
         if (error) request.reject(new Error(error.message))
         else request.resolve(result)
@@ -64,6 +71,13 @@ async function run() {
         contexts.set(params.context.auxData.frameId, params.context.id)
       }
       if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.exception?.description)
+    }
+    socket.onclose=()=>{
+      for(const request of pending.values()){
+        clearTimeout(request.timeout)
+        request.reject(Error('Test browser closed'))
+      }
+      pending.clear()
     }
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
     await send('Page.enable')
@@ -105,7 +119,33 @@ async function run() {
       })
     }
     const click = (selector, context) => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()', context)
+    async function tap(selector,context) {
+      const point=await until(()=>evaluate(`(() => {
+        const el=document.querySelector(${JSON.stringify(selector)})
+        const r=el.getBoundingClientRect()
+        const x=r.left+r.width/2,y=r.top+r.height/2
+        if(el.contains(document.elementFromPoint(x,y)))return {x,y}
+      })()`,context),'tap target '+selector)
+      for(const type of ['mousePressed','mouseReleased']){
+        await send('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1})
+      }
+    }
+    async function checkTools(face) {
+      await delay(360)
+      const fan='#rotor .'+face+' .deco'
+      for(const op of ['tape','pin']){
+        await tap(fan)
+        await delay(360)
+        await tap('#rotor .'+face+' [data-op='+op+']')
+        assert.equal(await evaluate("mode?.kind"),op)
+        await tap(fan)
+        assert.ok(await evaluate("!mode && !menu && !paper.classList.contains('placing') && !paper.querySelector('.toolFan.open') && palette.hidden && implement.hidden"))
+        await delay(340)
+      }
+    }
     async function stamp(count, stage, verifyMotion = false) {
+      // Check the resting button style even after tapping the stamp in the same corner.
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2})
       await click('#type')
       await evaluate(`(() => {
         const input = document.activeElement
@@ -187,6 +227,7 @@ async function run() {
       await until(() => evaluate("document.activeElement.matches('.words')"), 'record input focus')
       await checkTabs('write')
       if (width === 390) {
+        await checkTools('obverse')
         await click('#history')
         await until(()=>evaluate("document.querySelector('#list .empty')?.textContent==='这一天还没有记录'"),'empty journal')
         await click('#journalBack')
@@ -279,6 +320,7 @@ async function run() {
         if(i===3) {
           await click('.slot.empty',room)
           await evaluate("document.querySelector('#titleInput').value='第四馆专册'",room)
+          await click('#colors button:nth-child(5)',room)
           await click('#save',room)
           assert.equal(await evaluate("document.querySelector('.slot.book .title').textContent",room),'第四馆专册')
         }
@@ -314,6 +356,55 @@ async function run() {
       const fourth=await checkRoom(3,1)
       await click('.slot.book',fourth)
       await until(()=>evaluate("document.querySelector('#album').open && !busy && document.querySelector('.fold .caption strong')?.textContent==='封套测试'",fourth),'filed record in accordion')
+      assert.ok(await evaluate(`(() => {
+        const edge=document.querySelector('.caseEdge.firstEdge.lastEdge')
+        return edge.offsetHeight>4 && getComputedStyle(edge).backgroundColor===getComputedStyle(source.querySelector('.spine')).backgroundColor
+      })()`,fourth))
+      await tap('.fold .front .face',fourth)
+      await until(()=>evaluate("document.querySelector('.withdrawing .pocket') && withdrawn?.motions.length===2",fourth),'withdraw card')
+      await until(()=>evaluate("document.querySelector('#focusCard').open"),'focus card')
+      assert.ok(await evaluate("document.querySelector('.withdrawing .turn').getBoundingClientRect().bottom < document.querySelector('.withdrawing .pocket').getBoundingClientRect().top",fourth))
+      await delay(640)
+      assert.ok(await evaluate(`(() => {
+        const card=document.querySelector('#focusPaper')
+        const r=card.getBoundingClientRect()
+        return Math.abs(r.top+r.height/2-innerHeight/2)<1 && Math.abs(r.left+r.width/2-innerWidth/2)<1 &&
+          !card.querySelector('textarea,.toolFan,.hint,.dock') && !document.querySelector('#tabs').offsetHeight &&
+          document.querySelector('#focusEdit').getBoundingClientRect().bottom<=r.top
+      })()`))
+      await tap('#focusPaper')
+      await until(()=>evaluate("focusFlip.side===1 && !document.querySelector('#focusPaper .reverse').inert"),'flip in preview')
+      await tap('#focusEdit')
+      assert.ok(await evaluate(`['#camera','#album','#type','#mic','#done','#rotor .reverse .deco'].every(s=>document.querySelector(s).offsetWidth) && !document.querySelector('#tabs').offsetHeight`))
+      await checkTools('reverse')
+      await click('#type')
+      await evaluate("document.activeElement.value='反面编辑';document.activeElement.dispatchEvent(new Event('input'))")
+      await tap('#rotor .reverse .deco')
+      await delay(360)
+      await tap('#rotor .reverse [data-op=pin]')
+      await tap('#folio')
+      await tap('#rotor .reverse .deco')
+      await tap('#done')
+      await until(()=>evaluate("document.querySelector('#focusCard').open && !busy"),'updated preview')
+      assert.ok(await evaluate("document.querySelector('#focusPaper .reverse .words').textContent==='反面编辑' && !!document.querySelector('#focusPaper .pinMark')"))
+      await tap('#focusEdit')
+      await click('#type')
+      await evaluate("document.activeElement.value='不保存';document.activeElement.dispatchEvent(new Event('input'))")
+      await tap('#cancelCardEdit')
+      assert.equal(await evaluate("document.querySelector('#focusPaper .reverse .words').textContent"),'反面编辑')
+      await click('#focusCard')
+      await until(()=>evaluate("!withdrawn && cards[0].record?.back.text==='反面编辑'",fourth),'save into same fold')
+      await click('#nextPage',fourth)
+      await click('.face.add',fourth)
+      await evaluate("document.querySelector('#cardTitle').value='旅行'+innerWidth;document.querySelector('#cardNote').value='第二件藏品'",fourth)
+      await click('#saveCard',fourth)
+      await until(()=>evaluate("cards.length===2 && !cardEditor.open",fourth),'second fold')
+      assert.ok(await evaluate(`(() => {
+        const edges=[...document.querySelectorAll('.caseEdge')]
+        return edges.length===2 && edges[0].classList.contains('firstEdge') && edges[1].classList.contains('lastEdge') &&
+          edges.every((e,i)=>pages[i].contains(e) && getComputedStyle(e).backgroundColor==='rgb(0, 47, 167)' &&
+            e.getBoundingClientRect().bottom>pages[i].getBoundingClientRect().bottom)
+      })()`,fourth))
       await click('#return',fourth)
       await until(()=>evaluate("!document.querySelector('#album').open",fourth),'close accordion')
       await backToPark(fourth)
@@ -354,7 +445,46 @@ async function run() {
       await click('#return',saved)
       await until(()=>evaluate("!document.querySelector('#album').open",saved),'return saved book')
       await backToPark(saved)
-      await click('[data-target=write]')
+      await tap('#demolish',park)
+      await tap('.plot:first-child',park)
+      assert.ok(await evaluate("document.querySelector('#removeHall').open && document.querySelector('#removeInfo').textContent.includes('1 张')",park))
+      await click('#cancelRemove',park)
+      await checkPlots(4)
+      await tap('.plot:first-child',park)
+      const oldPending=await evaluate("items.filter(d=>d.hall==null).length")
+      await click('#confirmRemove',park)
+      await until(()=>evaluate("halls.length===3 && items.filter(d=>d.hall==null).length==="+(oldPending+1)),'return first hall cards')
+      assert.ok(await evaluate("document.querySelector('.plot:first-child .build') && document.querySelectorAll('button.plot').length===3",park))
+      await click('.plot:nth-child(4)',park)
+      const untouched=await checkRoom(3,1)
+      await click('.slot.book',untouched)
+      await until(()=>evaluate("!busy && cards[0]?.record.back.text==='反面编辑' && cards[0]?.record.back.marks[0]?.kind==='pin'",untouched),'fourth hall intact')
+      await click('#return',untouched)
+      await until(()=>evaluate("!document.querySelector('#album').open",untouched),'return fourth book')
+      await backToPark(untouched)
+      await click('#demolish',park)
+      await click('.plot:nth-child(4)',park)
+      const movedIds=await evaluate("items.filter(d=>d.hall===3).map(d=>d.id)")
+      assert.equal(movedIds.length,2)
+      await click('#confirmRemove',park)
+      await until(()=>evaluate("halls.length===2 && items.filter(d=>d.hall==null).length==="+(oldPending+3)),'return edited cards')
+      await click('.build',park)
+      await checkPlots(3)
+      await click('.plot:first-child',park)
+      await backToPark(await checkRoom(0,0))
+      await send('Page.reload')
+      await until(async()=>{
+        const updated=await frame('manage')
+        if(updated && updated!==park)return evaluate("document.body?.dataset.stage==='write'")
+      },'reload after demolition')
+      await click('#history')
+      await until(()=>evaluate("document.body.dataset.stage==='journal'"),'show pending journal')
+      const recovered=await evaluate(`items.filter(d=>${JSON.stringify(movedIds)}.includes(d.id))`)
+      assert.equal(recovered.length,2)
+      assert.ok(recovered.every(d=>d.hall===null && d.book===null))
+      assert.ok(recovered.some(d=>d.text==='旅行'+width && d.back.text==='第二件藏品'))
+      await until(()=>evaluate("items.some(d=>d.hall===null && !d.book && d.back.text==='反面编辑' && d.back.marks[0]?.kind==='pin')"),'edited pending record')
+      await click('#journalBack')
       await checkTabs('write')
       console.log('PASS', width, height)
     }

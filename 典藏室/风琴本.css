@@ -101,3 +101,36 @@
 .back strong{max-width:100%}
 .side .caption>*{max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 @media(prefers-reduced-motion:reduce){.turn{transition:none}}
+
+/* Exposed cloth board and the clear pocket stay with the fold when its card lifts. */
+.caseEdge{
+  position:absolute;top:calc(100% - 1px);left:0;right:0;height:clamp(9px,calc(var(--pw)*.052),20px);
+  background:linear-gradient(#0003,transparent 32%,#fff1 63%,#0002 88%,#0003),var(--shell-color);
+  box-shadow:0 2px 0 #0003,0 9px 14px #1113;pointer-events:none;
+}
+.firstEdge{left:-2.8%;border-bottom-left-radius:6px}
+.lastEdge{right:-2.8%;border-bottom-right-radius:6px}
+.caseEdge:before,.caseEdge:after{position:absolute;bottom:94%;width:calc(var(--pw)*.028);height:var(--ph);background:linear-gradient(90deg,#fff3,#0002),var(--shell-color);box-shadow:0 2px 4px #0002}
+.firstEdge:before{content:'';left:0;border-radius:5px 0 0 0}
+.lastEdge:after{content:'';right:0;border-radius:0 5px 0 0}
+.turn{inset:50% 5% auto;aspect-ratio:3/4;margin-top:calc(-.6*var(--pw))}
+.fold .pocket{
+  position:absolute;inset:12% 3.6% 9%;border:1px solid #ffffffbb;border-radius:2px 2px 6px 6px;
+  background:linear-gradient(122deg,#fff1 15%,#fff0 42%,#fff4 43%,#fff1 45%,#fff0 56%,#fff2);
+  box-shadow:0 1px 2px #282b342b,inset 0 -2px 2px #bec4cc40,inset 0 1px 0 #7772;pointer-events:none
+}
+.pocket:before{content:'';position:absolute;top:0;left:5%;right:5%;height:4px;border-bottom:1px solid #fff9;box-shadow:0 1px 0 #0001}
+.side:after{display:none}
+.written .front{background:linear-gradient(112deg,#fff 22%,#fefefd 60%,#fdfdfb)}
+.written .front .caption{inset:4.4% 0 auto;height:7.5%;padding:0;align-items:center;font-size:clamp(10px,calc(var(--pw)*.037),17px);color:#222}
+.written .front .caption strong{position:absolute;clip-path:inset(50%)}
+.written .front .face{inset:15% 10% 12%;padding:0;overflow:hidden}
+.written .front .picture{background:none;display:flex;align-items:safe center;flex:none;height:100%;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;font:400 clamp(12px,5.8cqw,20px)/1.85 'PingFang SC','Microsoft YaHei',sans-serif}
+.fold.withdrawing{z-index:5}
+.withdrawing .turn{transition:none;box-shadow:0 5px 16px #1519231a}
+.withdrawing .pickCard,.withdrawing .seal,.withdrawn .turn{visibility:hidden}
+.withdrawing .side{backface-visibility:visible}
+#album:has(.withdrawing) .fold:after{opacity:0}
+.withdrawing .side.back{display:none}
+#album:has(.withdrawing) :is(.albumHead,.actionsFold){opacity:0}
+.fold .pickCard{top:calc(var(--ph)*.11);z-index:2}

@@ -440,7 +440,7 @@ function show(next){
   dialog.className=rect.top+rect.height/2<innerHeight/2?'low':'high';
   input.setCustomValidity('');
   $('status').hidden=mode!=='delete';
-  $('status').textContent='删除后此槽位将重新开放，档案册记录无法恢复。';
+  $('status').textContent='删除后将腾出此槽位，卡片会移至记录簿。';
   $('remove').hidden=mode!=='edit';
   $('save').textContent=({create:'新建档案册',edit:'保存',delete:'确认删除'})[mode];
   if(!dialog.open)dialog.showModal();
@@ -456,7 +456,7 @@ dialog.onclick=e=>{
 };
 dialog.onclose=()=>render();
 input.oninput=()=>{input.setCustomValidity('');previewEdit()};
-$('editor').onsubmit=e=>{
+$('editor').onsubmit=async e=>{
   e.preventDefault();
   if(!buttons.has(selected))return;
   const name=input.value.trim();
@@ -466,7 +466,11 @@ $('editor').onsubmit=e=>{
   }
   if(mode==='delete'){
     const b=books[selected];
-    collectionDB.discard(b.id).catch(()=>{});
+    $('save').disabled=true;
+    try{await collectionDB.releaseBooks([b],hallIndex)}
+    catch{ $('status').textContent='无法将卡片存入记录簿，请重试。';return }
+    finally{$('save').disabled=false}
+
     delete books[selected];
   }
   if(mode==='edit')Object.assign(books[selected],{name,color:draftTone});

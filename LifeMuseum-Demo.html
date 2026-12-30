@@ -77,7 +77,7 @@ button:active{transform:scale(.96)}
 .words::placeholder{color:var(--pen);opacity:.58}
 .words[readonly]{pointer-events:none}
 .note:has(.media:not(:empty)){inset:19% 6.5% 6.5%}
-.obverse.hasMedia .land,.obverse.hasMedia :is(.words,.toolFan,.moodSpot,.decor){display:none}
+.obverse.hasMedia .land,.obverse.hasMedia .words{display:none}
 .media:empty{display:none}
 .media{display:flex;flex-direction:column;gap:2cqw;align-items:center;justify-content:center;width:100%;height:100%}
 .photos{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:5px;min-height:0;flex:1;width:100%}
@@ -176,7 +176,7 @@ video{width:100%;max-height:55vh;display:block;background:#423a30;border-radius:
 #done{position:fixed;right:clamp(24px,4.3vw,86px);bottom:calc(34px + var(--safe));height:48px;flex-direction:row;background:var(--gold);padding:0 25px;border-radius:28px;color:#522032;box-shadow:0 5px 15px #19050940;font-size:1rem}
 #done .ico{width:21px;height:21px;stroke-width:2}
 .dock:after{content:""}
-@media(min-width:761px){.dock{grid-template-columns:1fr 1fr 1.2fr 1.16fr 1fr;width:510px;transform:none}.dock:after{display:none}#mic{grid-column:4/6;justify-self:start;width:135px}#mic .ico{width:28px}}
+@media(min-width:761px){.dock{grid-template-columns:1fr 1fr 1.2fr 1.16fr 1fr;width:510px;transform:none}.dock:after{display:none}#mic .ico{width:28px}}
 @media(hover:hover){.dock button:hover,.bar button:hover{transform:translateY(-3px)}.paper .deco:hover{background:#ab84531c;border-radius:50%}}
 #archive{position:relative;height:100dvh;min-height:480px;width:100%;display:grid;grid-template-rows:minmax(95px,19fr) minmax(310px,72fr) minmax(57px,9fr);grid-template-columns:100%;background:#f4f5f6;isolation:isolate;overflow:hidden;padding:var(--top) 0 var(--safe);color:#673b26}
 .exhibit{display:flex;align-items:center;justify-content:center;position:relative;height:100%;background:transparent}
@@ -691,7 +691,6 @@ body{background:#f5f6f7;font-family:var(--sans);color:var(--graphite)}
 #done:hover img{transform:rotate(-7deg) translateY(-3px)}
 #done:active img{transform:translateY(2px) scale(.9)}
 @media(min-width:761px){
- #mic{grid-column:4/span 2;justify-self:start;width:116px}
  .dock{grid-template-columns:1fr 1fr 1.12fr 1fr 1fr}
 }
 @media(max-width:760px){
@@ -1043,6 +1042,36 @@ body:has(#frame.tucking) .bar,#write:has(#frame.tucking) :is(.dock,.hint){opacit
 #first.naming #firstSpine strong{font-size:clamp(10px,6.8cqh,17px);letter-spacing:.18em}
 #first.naming #firstSpine .album:disabled{cursor:default}
 @media(max-height:680px){.shelfBoard{margin-top:4dvh}}
+/* The spread remains mounted while the card is out of its sleeve. */
+#focusCard{
+ position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;padding:0;border:0;border-radius:0;overflow:hidden;animation:none;
+ box-shadow:none;background:#f4f4f2;color:#28292c
+}
+#focusCard[open]{display:grid;place-items:center}
+#focusCard::backdrop{background:transparent;backdrop-filter:none}
+#focusFrame{position:relative;width:min(84vw,calc((100dvh - 126px - var(--top)) * .75),486px)}
+#focusPaper{width:100%;outline:none}
+#focusPaper .decor *{pointer-events:none!important}
+#focusPaper .words{user-select:none;-webkit-user-select:none;cursor:grab}
+#focusPaper .paper{box-shadow:0 1px 3px #12151713,0 16px 44px -14px #191e2838}
+#focusEdit,#cancelCardEdit{position:absolute;width:44px;height:44px;color:#252729}
+#focusEdit{bottom:calc(100% + 7px);right:-8px;border-radius:50%}
+#focusEdit:hover{background:#1517190a}
+#focusEdit .ico{width:22px;height:22px}
+#cancelCardEdit{display:none;left:max(12px,3.4vw);top:calc(var(--top) + 9px);z-index:4}
+body.editingCard :is(.bar,#tabs){display:none}
+body.editingCard #write{
+  min-height:100dvh;padding-top:calc(56px + var(--top));background:#f4f4f2;
+  --card:min(84vw,calc((100svh - 214px - var(--top) - var(--safe)) * .75),465px)
+}
+body.editingCard #cancelCardEdit{display:flex}
+body.editingCard #write .dock{padding-bottom:var(--safe)}
+.legacyPhoto{width:100%;height:65%;flex:none;border-radius:3px;margin-bottom:6%}
+@media(max-height:460px){
+ body.editingCard #write{--card:min(66vw,calc((100svh - 110px)*.75));padding:8px 0}
+ body.editingCard #write .hint{display:none}
+}
 </style></head>
 <body>
 <div class="desk" aria-hidden="true">
@@ -1057,7 +1086,14 @@ body:has(#frame.tucking) .bar,#write:has(#frame.tucking) :is(.dock,.hint){opacit
  <button id="return" data-ico="back" hidden>返回</button>
 </header>
 <main>
+ <dialog id="focusCard" aria-label="卡片预览">
+  <div id="focusFrame">
+   <button id="focusEdit" data-ico="pen" aria-label="编辑" title="编辑"></button>
+   <div class="folio" id="focusPaper" tabindex="0" role="group" aria-label="双面卡片"><div class="rotor"></div></div>
+  </div>
+ </dialog>
  <section id="write" class="page">
+  <button id="cancelCardEdit" data-ico="back" aria-label="取消编辑"></button>
   <div id="frame">
    <div class="folio" id="folio" tabindex="0" role="group" aria-label="记忆卡片，左右滑动翻面，长按更换样式">
     <div class="rotor" id="rotor"></div><div class="sleeve" aria-hidden="true"></div>
@@ -1951,12 +1987,19 @@ function displayPage(el,d,i,edit=false){
  el.setAttribute('aria-label',i?'背面':'正面');
  el.innerHTML=faceUI(i,d,edit);
  if(!i&&mediaCard(d))drawMedia(q('.media',el),d,edit);
+ if(!i&&d.print!=null){
+  const print=document.createElement('div');
+  print.className='legacyPhoto';
+  print.hidden=mediaCard(d);
+  paintCover(print,d.print);
+  q('.note',el).prepend(print)
+ }
  drawMarks(q('.decor',el),memo(d,i),edit);
 }
 function tools(on){
  if(!on)hideMenu();
  paper.querySelectorAll('.toolFan').forEach(f=>{
- const live=on&&!locked()&&pane().contains(f);
+ const live=on&&pane().contains(f);
  f.classList.toggle('open',live);q('.tools',f).inert=!live;q('.deco',f).setAttribute('aria-expanded',String(live));
  });
 }
@@ -2019,7 +2062,7 @@ function chooseTool(){
  palette.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',chosen[b.dataset.which]===+b.dataset.i));
 }
 function act(what,btn){
- if(locked()||busy||drag)return;
+ if(busy||drag)return;
  if(menu===what)return hideMenu(true);
  hideMenu();
  menu=what;anchor=btn;
@@ -2055,11 +2098,11 @@ palette.onclick=e=>{
  if(!reduced())b.firstElementChild.animate([{transform:'scale(.78)'},{transform:'scale(1.12)',offset:.65},{transform:'none'}],{duration:175})
 };
 paper.addEventListener('click',e=>{
- if(busy||locked()||drag)return;
+ if(busy||drag)return;
  const b=e.target.closest('button');if(!b)return;
  if(b.matches('.deco')){
   if(!reduced())q('.prism',b).animate([{transform:'rotate(0deg)'},{transform:'rotate(370deg)',offset:.78},{transform:'rotate(360deg)'}],{duration:440,easing:'cubic-bezier(.3,.65,.26,1)'});
-  tools(!b.closest('.toolFan').classList.contains('open'))
+  if(mode||b.closest('.toolFan').classList.contains('open'))dismissTools();else tools(true)
  }
  if(b.dataset.op)act(b.dataset.op,b)
 });
@@ -2167,7 +2210,7 @@ function fit(i=side){
  field.style.height='auto';field.style.height=(field.scrollHeight+1)+'px'
 }
 function updateGuide(){
- $('sideInfo').textContent=locked()?'左右滑到背面，写字或装饰':side?'背面　·　左右滑动翻回正面':'左右滑动翻面　·　长按更换样式';
+ $('sideInfo').textContent=locked()?'左右滑到背面写字':side?'背面　·　左右滑动翻回正面':'左右滑动翻面　·　长按更换样式';
  [...q('.sides').children].forEach((el,i)=>el.classList.toggle('active',i===side));
  $('type').disabled=busy||locked();
 
@@ -2204,7 +2247,7 @@ function resetDraft(){
 function adapt(d){
  // Prior single-face entries remain readable. Reflow existing words to the reverse when media is attached.
  d.back??=blankSide();
- if(!mediaCard(d))return false;
+ if(!mediaCard(d)||(!d.text&&pane(0).classList.contains('hasMedia')))return false;
  let moved=d.text.length>0||d.marks.length>0||d.mood!=null;
  if(!moved)return false;
  if(d.mood!==null&&d.back.mood!==null&&d.mood!==d.back.mood)d.text=[faces[d.mood][0],d.text].filter(Boolean).join('　');
@@ -2220,6 +2263,8 @@ function refreshMedia(){
  words(i).value=note.text;words(i).readOnly=true;
  }
  pane(0).classList.toggle('hasMedia',mediaCard(draft));
+ const print=q('.legacyPhoto',pane(0));
+ if(print)print.hidden=mediaCard(draft);
  words(0).disabled=mediaCard(draft);
  drawMedia(q('.media',pane(0)),draft,true);
  fit(0);fit(1);updateGuide();
@@ -2237,7 +2282,7 @@ function ribbon(d,p){
 }
 paper.oncontextmenu=e=>{if(!e.target.closest('textarea:not([readonly])'))e.preventDefault()};
 paper.onpointerdown=e=>{
- if(!mode||drag||busy||locked()||!e.isPrimary||e.button!==0||e.target.closest('.toolFan,.strip,.pinMark,button,input'))return;
+ if(!mode||drag||busy||!e.isPrimary||e.button!==0||e.target.closest('.toolFan,.strip,.pinMark,button,input'))return;
  document.activeElement?.blur();strike?.cancel();
  let r=paper.getBoundingClientRect();drag={id:e.pointerId,start:point(e,r),r,tool:mode,seed:ts()};
  e.preventDefault();paper.setPointerCapture(e.pointerId);followTool(e)
@@ -2277,7 +2322,7 @@ function drawMedia(root,d,edit){
  let cell=document.createElement('div');cell.className='photo';cell.innerHTML='<img alt="记忆照片" draggable="false">';
  cell.firstChild.src=src;
  if(edit){cell.insertAdjacentHTML('beforeend','<button class="del" aria-label="移除这张照片">'+icon('x')+'</button>');cell.lastChild.onclick=()=>{d.photos.splice(i,1);refreshMedia()}}
- else cell.firstChild.onclick=()=>detailPhoto(d,src);
+ else if(!root.closest('#focusPaper'))cell.firstChild.onclick=()=>detailPhoto(d,src);
  group.append(cell)
  });
  root.append(group);
@@ -2358,11 +2403,39 @@ function page(name){
  }
 }
 function counts(){const n=items.filter(e=>e.hall==null).length;$('pendingN').hidden=!n;$('pendingN').textContent=n;return n}
-const ready=Promise.resolve();async function save(d){
-const at=items.findIndex(i=>i.id===d.id);if(at>=0)items[at]=d;else items.unshift(d);counts();
+// Pending cards and filed folds are two locations for the same record.
+async function loadJournal(){
+ const shelves=halls.flatMap(({model})=>roomShelves.list(model).map(book=>({model,book})));
+ const pending=await collectionDB.pending();
+ const files=await Promise.all(shelves.map(async({model,book})=>{
+  const cards=await collectionDB.get(book.id)||[];
+  return cards.map((c,index)=>recordFromFold(c,model,book.id,index))
+ }));
+ const merged=new Map([...files.flat(),...pending].map(d=>[d.id,d]));
+ items=[...merged.values()].sort((a,b)=>b.created-a.created);
+ counts()
+}
+let ready=Promise.resolve();
+function refreshJournal(){
+ ready=ready.then(loadJournal).catch(()=>toast('无法读取记录簿，请检查浏览器存储权限'));
+}
+refreshJournal();
+function remember(d){
+ const at=items.findIndex(i=>i.id===d.id);
+ if(at>=0)items[at]=d;else items.unshift(d);
+ counts()
+}
+async function save(d){
+ await ready;
+ await collectionDB.remember(d);
+ remember(d)
+}
+function foldForRecord(entry,book){
+ return {recordId:entry.id,record:entry,title:labelFor(entry).slice(0,48),date:when(entry.created),
+   note:[entry.text,entry.back.text].filter(Boolean).join('\n'),cover:entry.photos[0]??entry.print??book.print}
 }
 const bookName=d=>roomShelves.list(d.hall).find(b=>b.id===d.book)?.name||'档案册';
-const albumTitle=d=>d.hall==null?'待入藏':halls[d.hall].name+' · '+bookName(d);
+const albumTitle=d=>d.hall==null?'待入藏':(Campus.at(d.hall)?.name||'原展馆')+' · '+bookName(d);
 async function fileRecord(index,id,newBook){
  const shelf=roomShelves.read(index);
  if(newBook){
@@ -2372,8 +2445,7 @@ async function fileRecord(index,id,newBook){
  const book=Object.values(shelf).find(b=>b.id===id);
  if(!book)throw Error('找不到档案册');
  const entry={...current,hall:index,book:id,filed:ts()};
- const card={recordId:entry.id,title:labelFor(entry).slice(0,48),date:when(entry.created),
-   note:[entry.text,entry.back.text].filter(Boolean).join('\n'),cover:entry.photos[0]??book.print};
+ const card=foldForRecord(entry,book);
  const totals=await collectionDB.file(id,card,current.book);
  function refresh(hall,books){
    for(const b of Object.values(books))if(b.id in totals)b.count=totals[b.id];
@@ -2381,7 +2453,8 @@ async function fileRecord(index,id,newBook){
  }
  refresh(index,shelf);
  if(current.hall!=null&&current.hall!==index)refresh(current.hall,roomShelves.read(current.hall));
- await save(entry);
+ await ready;
+ remember(entry);
  return entry
 }
 function preview(d){
@@ -2396,7 +2469,7 @@ function archive(d,from,defer=false){
  displayPage(miniature,d,from==='write'?side:(d.stampedFace??0));
  if(d.stampedFace!=null)miniature.append(sealInk(d));
  miniature.inert=true;
- hallIndex=0;
+ hallIndex=halls[0]?.model??0;
  const target=prepareArchive();
  if(!defer)openArchive();
  return target
@@ -2408,7 +2481,8 @@ function fitSlot(){
 let hallIndex=0;
 function renderHalls(box,selected,onSelect){
  box.replaceChildren();
- halls.forEach(({name,model},index)=>{
+ halls.forEach(({name,model})=>{
+  const index=model;
   const button=document.createElement('button');
   button.className='hall';
   button.dataset.hall=index;
@@ -2494,6 +2568,12 @@ async function enclose(d){
 $('done').onclick=async()=>{
  if(busy||drag)return;
  document.activeElement?.blur();tools(false);setMode(null);pause();lock(true);paper.inert=true;
+ if(collectionView?.editing){
+  try{await storeEditedCard()}
+  catch{toast('更新失败，请检查存储空间后重试')}
+  finally{lock(false);paper.inert=false}
+  return
+ }
  let d={...draft,id:crypto.randomUUID?.()||String(ts()),created:ts(),hall:null,book:null,stampedFace:side};
  try{
  await save(d);
@@ -2713,7 +2793,7 @@ async function imprint(d){
 async function sealVolume(source,entry){
  if(reduced()||!source.animate)return;
  const stage=document.createElement('div'),slot=$('slot'),shelf=$('archive');
- const mark=Campus.building(halls[entry.hall].model);
+ const mark=Campus.building(Campus.at(entry.hall).model);
  const src=source.getBoundingClientRect(),at=slot.getBoundingClientRect();
  const w=Math.min(innerWidth*.432,innerHeight*.382,326),h=w*1.368;
  const thickness=source.offsetWidth*h/source.offsetHeight,half=thickness*.5;
@@ -2728,7 +2808,7 @@ async function sealVolume(source,entry){
   '<div class="volumeSpine bookcase" data-hall="'+entry.hall+'"><div class="album">'+source.innerHTML+'</div></div>'+
   '<div class="pocketPage"><div class="leaflets" style="position:absolute;inset:0"><div class="dividerLeaf"></div><div class="dividerLeaf second"></div><div class="sleevedNote"></div><div class="vellum"></div><div class="ringMechanism"><i></i><i></i><i></i><i></i></div></div></div>'+
   '<div class="coverHinge"><div class="frontBoard"><span class="fasteners"></span></div>'+
-  '<div class="coverInner"><div class="lining">'+mark+'<strong>'+esc(halls[entry.hall].name)+'</strong><small>'+when(entry.created)+'</small></div></div></div>'+
+  '<div class="coverInner"><div class="lining">'+mark+'<strong>'+esc(Campus.at(entry.hall).name)+'</strong><small>'+when(entry.created)+'</small></div></div></div>'+
   '</div></div>';
  const get=sel=>stage.querySelector(sel),book=get('.atlas'),lid=get('.coverHinge'),sleeved=get('.sleevedNote'),shade=get('.bookShade');
  book.style.cssText='width:'+w+'px;height:'+h+'px;margin-top:'+(-h/2)+'px';
@@ -2850,10 +2930,12 @@ async function tuckSleeve(rect){
 ;(()=>{
 const slot=$('slot'),wing=$('wing'),campus=$('manage'),identity=$('identity')
 const room=$('room')
+let roomIndex
 let grab
 function enterRoom(index){
- if(busy||stage!=='manage'||!Number.isInteger(index)||!halls[index])return
- const name=halls[index].name
+ if(busy||stage!=='manage'||!Number.isInteger(index)||!Campus.at(index))return
+ roomIndex=index
+ const name=Campus.at(index).name
  room.title=name+' · 典藏室'
  room.src='LifeMuseum-典藏室.html?'+new URLSearchParams({hall:index,name})
  page('room')
@@ -2861,12 +2943,7 @@ function enterRoom(index){
 }
 function leaveRoom(target){
  room.src='about:blank'
- // Deleting a book in the room returns its journal records to pending.
- const remaining=new Set(halls.flatMap((_,i)=>roomShelves.list(i).map(book=>book.id)))
- for(const item of items){
-  if(item.book&&!remaining.has(item.book))Object.assign(item,{hall:null,book:null})
- }
- counts()
+ refreshJournal()
  visit(target)
  if(target==='manage')campus.focus()
 }
@@ -2914,12 +2991,16 @@ $('profile').onclick=()=>{if(!busy)identity.showModal()}
 identity.onclick=e=>{if(e.clientX>identity.getBoundingClientRect().right){identity.close();return}let b=e.target.closest('[data-more]');if(b){identity.close();openWing(b.dataset.more)}}
 window.addEventListener('message',e=>{
  if(e.source===campus.contentWindow){
-  if(Campus.valid(e.data?.campusHalls))halls.splice(0,halls.length,...e.data.campusHalls)
+  if(Campus.valid(e.data?.campusHalls)){
+   halls.splice(0,halls.length,...e.data.campusHalls)
+   if(e.data.removed)refreshJournal()
+  }
   enterRoom(e.data?.openHall)
   return
  }
  if(e.source===room.contentWindow && stage==='room'){
-  if(['manage','show'].includes(e.data?.roomExit))leaveRoom(e.data.roomExit)
+  if(e.data?.takeCard&&!collectionView)inspectFold(e.data.takeCard,roomIndex)
+  else if(!collectionView&&['manage','show'].includes(e.data?.roomExit))leaveRoom(e.data.roomExit)
   return
  }
  if(e.source!==wing.contentWindow || wing.hidden)return
@@ -2933,6 +3014,104 @@ window.addEventListener('message',e=>{
 if(['24','28','29','31','32'].includes(location.hash.slice(1)))openWing(location.hash.slice(1))
 else if(location.hash==='#20')visit('manage')
 })()
+const focusCard=$('focusCard'),focusPaper=$('focusPaper')
+let collectionView=null,focusFlip=null
+function inspectFold({card,bookId,index,rect},hall){
+ const book=roomShelves.list(hall).find(b=>b.id===bookId)
+ if(!card||!book||!Number.isInteger(index)){
+  $('room').contentWindow.postMessage({returnCard:true},'*')
+  return
+ }
+ collectionView={book,index,entry:recordFromFold(card,hall,bookId,index)}
+ previewFold(0,rect)
+}
+function previewFold(startSide,rect){
+ const rotor=q('.rotor',focusPaper)
+ rotor.replaceChildren()
+ for(let i=0;i<2;i++){
+  const face=document.createElement('div')
+  rotor.append(face)
+  displayPage(face,collectionView.entry,i)
+ }
+ function showSide(n){
+  pause()
+  for(let i=0;i<2;i++)rotor.children[i].inert=i!==n
+ }
+ focusFlip=bindFolio(focusPaper,{
+  onTurn:showSide,
+  onTap:e=>{if(!e.target.closest('.sound'))focusFlip.go(1-focusFlip.side)}
+ })
+ showSide(startSide)
+ focusFlip.reset(startSide)
+ focusCard.showModal()
+ focusPaper.focus({preventScroll:true})
+ if(!rect)return
+ $('room').contentWindow.postMessage({cardVisible:true},'*')
+ if(reduced())return
+ const dest=focusPaper.getBoundingClientRect()
+ const x=rect.left+rect.width/2-innerWidth/2,y=rect.top+rect.height/2-innerHeight/2
+ const animation={duration:520,easing:'cubic-bezier(.24,.76,.22,1)'}
+ focusCard.animate([{backgroundColor:'transparent'},{backgroundColor:'#f4f4f2'}],animation)
+ focusPaper.animate([
+  {transform:'translate('+x+'px,'+y+'px) rotate(-1deg) scale('+rect.width/dest.width+')'},
+  {transform:'none'}
+ ],animation)
+ $('focusEdit').animate([{opacity:0},{opacity:1}],{duration:220,delay:380,fill:'backwards'})
+}
+function putBack(){
+ if(!focusCard.open)return
+ const {updated}=collectionView
+ pause()
+ focusFlip.destroy()
+ focusCard.close()
+ q('.rotor',focusPaper).replaceChildren()
+ collectionView=null
+ $('room').contentWindow.postMessage({returnCard:true,updated},'*')
+ $('room').focus()
+ if(!reduced())$('room').animate([{opacity:0},{opacity:1}],{duration:260})
+}
+focusCard.onclick=e=>{if(e.target===focusCard||e.target===$('focusFrame'))putBack()}
+focusCard.oncancel=e=>{e.preventDefault();putBack()}
+$('focusEdit').onclick=()=>{
+ const n=focusFlip.side
+ focusFlip.destroy()
+ focusCard.close()
+ q('.rotor',focusPaper).replaceChildren()
+ Object.assign(collectionView,{editing:true,original:draft,originalSide:side,previewSide:n})
+ draft=structuredClone(collectionView.entry)
+ document.body.classList.add('editingCard')
+ $('done').setAttribute('aria-label','保存修改')
+ page('write')
+ editPages()
+ flipper.reset(n)
+ turnTo(n)
+ if(!reduced())q('.dock').animate([{opacity:0,translate:'0 18px'},{opacity:1,translate:'0 0'}],{duration:300})
+}
+function finishCardEdit(n){
+ const view=collectionView
+ view.editing=false
+ document.activeElement?.blur()
+ page('room')
+ document.body.classList.remove('editingCard')
+ $('done').setAttribute('aria-label','盖章完成记录')
+ draft=view.original
+ editPages()
+ flipper.reset(view.originalSide)
+ turnTo(view.originalSide)
+ previewFold(n)
+}
+$('cancelCardEdit').onclick=()=>{
+ if(!busy&&!drag&&collectionView?.editing)finishCardEdit(collectionView.previewSide)
+}
+async function storeEditedCard(){
+ const view=collectionView
+ const updated=foldForRecord(draft,view.book)
+ await collectionDB.replaceFold(view.book.id,view.index,updated)
+ view.entry=draft
+ view.updated=updated
+ remember(draft)
+ finishCardEdit(side)
+}
 const firstPage=$('first')
 const form=$('createBook')
 const nameInput=$('bookName')
@@ -2955,7 +3134,7 @@ function prepareFirst(){
   $('pendingPreview').textContent=labelFor(current)
   $('firstBottom').hidden=false
   if(empty)return
-  q('#createBook label').textContent=halls[hallIndex].name
+  q('#createBook label').textContent=Campus.at(hallIndex).name
   const template=document.createElement('div')
   template.innerHTML=Cabinet.scaffold()
   const spine=q('.album',template)
@@ -3012,7 +3191,7 @@ nameInput.addEventListener('keydown',event=>{
 form.onsubmit=async event=>{
   event.preventDefault()
   const title=nameInput.value.trim()
-  if(!title||composing||busy||!halls[hallIndex])return
+  if(!title||composing||busy||!Campus.at(hallIndex))return
   lock(true)
   submitBook.disabled=true
   try{
